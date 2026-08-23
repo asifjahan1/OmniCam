@@ -94,14 +94,6 @@ class NativeBridgePlugin: NSObject, FlutterStreamHandler, CameraCaptureDelegate 
         currentBitrate = Int32(args["bitrate"] as? Int ?? 4_000_000)
         currentFps = Int32(args["fps"] as? Int ?? 30)
 
-        // Initialize encoder
-        encoder = H264Encoder(
-            width: currentWidth,
-            height: currentHeight,
-            fps: currentFps,
-            bitrate: currentBitrate
-        )
-
         // Initialize RTSP server
         rtspServer = RtspServer(
             port: port,
@@ -124,27 +116,9 @@ class NativeBridgePlugin: NSObject, FlutterStreamHandler, CameraCaptureDelegate 
         }
         camera?.delegate = self
 
-        // Wire encoder output to RTSP server
-        encoder?.onEncodedFrame = { [weak self] nalData, isKeyframe, pts in
-            guard let self = self else { return }
-            // Update SPS/PPS on the RTSP server
-            if isKeyframe {
-                self.rtspServer?.sps = self.encoder?.sps
-                self.rtspServer?.pps = self.encoder?.pps
-            }
-            self.rtspServer?.sendFrame(nalData: nalData, isKeyframe: isKeyframe, pts: pts)
-        }
-
         // Start pipeline
-        guard encoder?.start() == true else {
-            NSLog("NexCam: Failed to start encoder")
-            result(false)
-            return
-        }
-
         guard camera?.start(textureRegistry: engine?.textureRegistry) == true else {
             NSLog("NexCam: Failed to start camera")
-            encoder?.stop()
             result(false)
             return
         }
@@ -152,7 +126,6 @@ class NativeBridgePlugin: NSObject, FlutterStreamHandler, CameraCaptureDelegate 
         guard rtspServer?.start() == true else {
             NSLog("NexCam: Failed to start RTSP server")
             camera?.stop()
-            encoder?.stop()
             result(false)
             return
         }
@@ -229,7 +202,30 @@ class NativeBridgePlugin: NSObject, FlutterStreamHandler, CameraCaptureDelegate 
     // MARK: - CameraCaptureDelegate
 
     func didCapture(sampleBuffer: CMSampleBuffer) {
-        encoder?.encode(sampleBuffer: sampleBuffer)
+        if isStreaming {
+            if encoder == nil {
+                guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+                let bufW = Int32(CVPixelBufferGetWidth(pixelBuffer))
+                let bufH = Int32(CVPixelBufferGetHeight(pixelBuffer))
+                
+                encoder = H264Encoder(
+                    width: bufW,
+                    height: bufH,
+                    fps: currentFps,
+                    bitrate: currentBitrate
+                )
+                encoder?.onEncodedFrame = { [weak self] (nalData, isKeyframe, pts) in
+                    guard let self = self else { return }
+                    if isKeyframe {
+                        self.rtspServer?.sps = self.encoder?.sps
+                        self.rtspServer?.pps = self.encoder?.pps
+                    }
+                    self.rtspServer?.sendFrame(nalData: nalData, isKeyframe: isKeyframe, pts: pts)
+                }
+                _ = encoder?.start()
+            }
+            encoder?.encode(sampleBuffer: sampleBuffer)
+        }
     }
 
     // MARK: - FlutterStreamHandler (EventChannel)

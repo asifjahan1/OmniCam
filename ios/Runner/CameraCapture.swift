@@ -98,13 +98,22 @@ class CameraCapture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
             textureId = registry.register(pixelBufferTexture!)
         }
 
-        session.startRunning()
-        NSLog("NexCam: Camera capture started (front=\(isFrontCamera))")
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            session.startRunning()
+            if let isFront = self?.isFrontCamera {
+                NSLog("NexCam: Camera capture started (front=\(isFront))")
+            }
+        }
+        
         return true
     }
 
     func stop() {
-        captureSession?.stopRunning()
+        let session = captureSession
+        DispatchQueue.global(qos: .userInitiated).async {
+            session?.stopRunning()
+        }
+        
         captureSession = nil
         currentDevice = nil
 
@@ -223,10 +232,29 @@ class CameraCapture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     }
 
     private func configureFPS(device: AVCaptureDevice, fps: Int32) {
+        var targetFPS = Float64(fps)
+        var maxSupported: Float64 = 0
+        var minSupported: Float64 = .greatestFiniteMagnitude
+        
+        for range in device.activeFormat.videoSupportedFrameRateRanges {
+            if targetFPS >= range.minFrameRate && targetFPS <= range.maxFrameRate {
+                maxSupported = targetFPS
+                minSupported = targetFPS
+                break
+            }
+            maxSupported = max(maxSupported, range.maxFrameRate)
+            minSupported = min(minSupported, range.minFrameRate)
+        }
+        
+        if minSupported != .greatestFiniteMagnitude {
+            targetFPS = min(max(targetFPS, minSupported), maxSupported)
+        }
+
         do {
             try device.lockForConfiguration()
-            device.activeVideoMinFrameDuration = CMTime(value: 1, timescale: CMTimeScale(fps))
-            device.activeVideoMaxFrameDuration = CMTime(value: 1, timescale: CMTimeScale(fps))
+            let time = CMTime(value: 1, timescale: CMTimeScale(targetFPS))
+            device.activeVideoMinFrameDuration = time
+            device.activeVideoMaxFrameDuration = time
             device.unlockForConfiguration()
         } catch {
             NSLog("NexCam: Failed to configure FPS: \(error)")
