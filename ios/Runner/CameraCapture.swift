@@ -74,15 +74,23 @@ class CameraCapture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
 
         if session.canAddOutput(videoOutput!) {
             session.addOutput(videoOutput!)
-            if let connection = videoOutput!.connection(with: .video), connection.isVideoOrientationSupported {
-                connection.videoOrientation = .portrait
-            }
         }
 
         // Set FPS
         configureFPS(device: device, fps: fps)
 
         session.commitConfiguration()
+
+        // Apply orientation after configuration is committed
+        if let connection = videoOutput?.connection(with: .video) {
+            if #available(iOS 17.0, *) {
+                if connection.isVideoRotationAngleSupported(90.0) {
+                    connection.videoRotationAngle = 90.0
+                }
+            } else if connection.isVideoOrientationSupported {
+                connection.videoOrientation = .portrait
+            }
+        }
 
         // Register Flutter texture
         if let registry = textureRegistry {
@@ -140,12 +148,18 @@ class CameraCapture: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
             return false
         }
 
-        if let connection = videoOutput?.connection(with: .video), connection.isVideoOrientationSupported {
-            connection.videoOrientation = .portrait
-        }
-
         configureFPS(device: device, fps: fps)
         session.commitConfiguration()
+
+        if let connection = videoOutput?.connection(with: .video) {
+            if #available(iOS 17.0, *) {
+                if connection.isVideoRotationAngleSupported(90.0) {
+                    connection.videoRotationAngle = 90.0
+                }
+            } else if connection.isVideoOrientationSupported {
+                connection.videoOrientation = .portrait
+            }
+        }
 
         NSLog("NexCam: Switched to \(isFrontCamera ? "front" : "back") camera")
         return true

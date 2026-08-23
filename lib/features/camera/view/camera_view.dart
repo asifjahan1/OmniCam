@@ -74,8 +74,8 @@ class CameraView extends GetView<CameraStreamController> {
           child: FittedBox(
             fit: BoxFit.cover,
             child: SizedBox(
-              width: 1920,
-              height: 1080,
+              width: 1080,
+              height: 1920,
               child: Texture(textureId: id),
             ),
           ),
