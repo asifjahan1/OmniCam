@@ -135,11 +135,13 @@ class NativeBridgePlugin: NSObject, FlutterStreamHandler, CameraCaptureDelegate 
         startTelemetryTimer()
 
         // Keep audio session active for background
-        do {
-            try AVAudioSession.sharedInstance().setCategory(.playAndRecord, options: [.defaultToSpeaker, .mixWithOthers])
-            try AVAudioSession.sharedInstance().setActive(true)
-        } catch {
-            NSLog("NexCam: Audio session setup failed: \(error)")
+        DispatchQueue.global(qos: .userInitiated).async {
+            do {
+                try AVAudioSession.sharedInstance().setCategory(.playAndRecord, options: [.defaultToSpeaker, .mixWithOthers])
+                try AVAudioSession.sharedInstance().setActive(true)
+            } catch {
+                NSLog("NexCam: Audio session setup failed: \(error)")
+            }
         }
 
         NSLog("NexCam: Full pipeline started (port=\(port), \(currentWidth)x\(currentHeight))")
