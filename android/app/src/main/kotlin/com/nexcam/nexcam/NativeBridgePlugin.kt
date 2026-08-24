@@ -6,10 +6,10 @@ import android.os.Build
 import android.util.Log
 import android.view.Surface
 import com.pedro.encoder.input.video.CameraHelper
-import com.pedro.library.rtsp.RtspServerCamera2
+import com.pedro.rtspserver.RtspServerCamera2
 import com.pedro.library.view.OpenGlView
-import com.pedro.rtsp.utils.ConnectChecker
-import com.pedro.rtspserver.RtspServerStreamClient
+import com.pedro.common.ConnectChecker
+import com.pedro.rtspserver.util.RtspServerStreamClient
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
@@ -117,7 +117,7 @@ class NativeBridgePlugin(
             surface = Surface(surfaceTexture)
 
             // Initialize RtspServerCamera2 with the Flutter surface
-            rtspServerCamera = RtspServerCamera2(activity, true, this, port)
+            rtspServerCamera = RtspServerCamera2(activity, this, port)
 
             val camera = rtspServerCamera!!
 

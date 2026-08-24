@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.nexcam.nexcam"
-    compileSdk = 36
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -42,4 +42,5 @@ dependencies {
     // RootEncoder for Camera2 + MediaCodec + H.264/H.265 encoding
     implementation("com.github.pedroSG94.RootEncoder:library:2.8.0")
     // RTSP Server plugin (local RTSP server on device)
+    implementation("com.github.pedroSG94:RTSP-Server:1.4.2")
 }
