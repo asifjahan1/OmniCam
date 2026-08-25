@@ -182,7 +182,7 @@ class NativeBridgePlugin(
                 rtsp.startPreview(facing, width, height)
 
                 // Start RTSP encode + serve
-                rtsp.startStream("")
+                rtsp.startStream("live")
                 isStreaming     = true
                 streamStartTime = System.currentTimeMillis()
 

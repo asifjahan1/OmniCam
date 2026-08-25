@@ -23,6 +23,6 @@ class NetworkService extends GetxService {
   }
 
   String getRtspUrl(int port) {
-    return 'rtsp://${ipAddress.value}:$port';
+    return 'rtsp://${ipAddress.value}:$port/live';
   }
 }
