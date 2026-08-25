@@ -2,14 +2,11 @@ package com.nexcam.nexcam
 
 import android.app.Activity
 import android.graphics.SurfaceTexture
-import android.os.Build
 import android.util.Log
 import android.view.Surface
 import com.pedro.encoder.input.video.CameraHelper
 import com.pedro.rtspserver.RtspServerCamera2
-import com.pedro.library.view.OpenGlView
 import com.pedro.common.ConnectChecker
-import com.pedro.rtspserver.util.RtspServerStreamClient
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
@@ -17,10 +14,19 @@ import io.flutter.plugin.common.MethodChannel
 import io.flutter.view.TextureRegistry
 
 /**
- * Native bridge between Flutter and RootEncoder RTSP Server.
+ * Native bridge between Flutter and the Camera2 + RTSP pipeline.
  *
- * Uses Camera2 API + MediaCodec for hardware-accelerated H.264/H.265 encoding,
- * and pedroSG94/RTSP-Server to serve the stream locally on the device.
+ * ┌─────────────────────────────────────────────────────┐
+ * │  Mode A – Preview only (before stream starts)       │
+ * │    Camera2Preview → Flutter SurfaceTexture          │
+ * │                                                     │
+ * │  Mode B – Streaming                                 │
+ * │    Camera2Preview is CLOSED                         │
+ * │    RtspServerCamera2 opens camera                   │
+ * │      → glInterface adds Flutter SurfaceTexture      │
+ * │        (so the same texture keeps showing frames)   │
+ * │      → RTSP server encodes + serves                 │
+ * └─────────────────────────────────────────────────────┘
  */
 class NativeBridgePlugin(
     private val activity: Activity,
@@ -30,29 +36,34 @@ class NativeBridgePlugin(
     companion object {
         private const val TAG = "NexCamBridge"
         private const val METHOD_CHANNEL = "com.nexcam/camera"
-        private const val EVENT_CHANNEL = "com.nexcam/telemetry"
+        private const val EVENT_CHANNEL  = "com.nexcam/telemetry"
     }
 
-    private val methodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, METHOD_CHANNEL)
-    private val eventChannel = EventChannel(flutterEngine.dartExecutor.binaryMessenger, EVENT_CHANNEL)
+    private val methodChannel    = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, METHOD_CHANNEL)
+    private val eventChannel     = EventChannel(flutterEngine.dartExecutor.binaryMessenger, EVENT_CHANNEL)
     private val telemetryHandler = TelemetryStreamHandler()
 
-    // RootEncoder
-    private var rtspServerCamera: RtspServerCamera2? = null
-    private var isStreaming = false
-    private var connectedClients = 0
-    private var streamStartTime = 0L
+    // ── Camera2 preview (used before / instead of streaming) ──────────────
+    private var camera2Preview: Camera2Preview? = null
 
-    // Flutter texture for camera preview
+    // ── Flutter texture (kept alive across mode switches) ─────────────────
     private var textureEntry: TextureRegistry.SurfaceTextureEntry? = null
-    private var surface: Surface? = null
+    private var flutterSurface: Surface? = null
 
-    // Current config
-    private var currentPort = 8080
-    private var currentWidth = 1920
-    private var currentHeight = 1080
-    private var currentFps = 30
+    // ── RootEncoder RTSP server ───────────────────────────────────────────
+    private var rtspServerCamera: RtspServerCamera2? = null
+    private var isStreaming      = false
+    private var connectedClients = 0
+    private var streamStartTime  = 0L
+
+    // ── Config ────────────────────────────────────────────────────────────
+    private var currentPort    = 8080
+    private var currentWidth   = 1920
+    private var currentHeight  = 1080
+    private var currentFps     = 30
     private var currentBitrate = 4_000_000
+    private var currentZoom    = 1f
+    private var isFrontCamera  = false
 
     init {
         methodChannel.setMethodCallHandler(this)
@@ -63,29 +74,23 @@ class NativeBridgePlugin(
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "startServer" -> {
-                val port = call.argument<Int>("port") ?: 8080
-                val width = call.argument<Int>("width") ?: 1920
-                val height = call.argument<Int>("height") ?: 1080
-                val bitrate = call.argument<Int>("bitrate") ?: 4_000_000
-                val fps = call.argument<Int>("fps") ?: 30
+                val port     = call.argument<Int>("port")    ?: 8080
+                val width    = call.argument<Int>("width")   ?: 1920
+                val height   = call.argument<Int>("height")  ?: 1080
+                val bitrate  = call.argument<Int>("bitrate") ?: 4_000_000
+                val fps      = call.argument<Int>("fps")     ?: 30
                 val username = call.argument<String>("username") ?: ""
                 val password = call.argument<String>("password") ?: ""
                 startServer(port, width, height, bitrate, fps, username, password, result)
             }
-            "stopServer" -> {
-                stopServer(result)
-            }
-            "switchCamera" -> {
-                switchCamera(result)
-            }
-            "setZoom" -> {
+            "stopServer"   -> stopServer(result)
+            "switchCamera" -> switchCamera(result)
+            "setZoom"      -> {
                 val level = call.argument<Double>("level") ?: 1.0
                 setZoom(level, result)
             }
-            "getTextureId" -> {
-                getTextureId(result)
-            }
-            "setBitrate" -> {
+            "getTextureId" -> getTextureId(result)
+            "setBitrate"   -> {
                 val bitrate = call.argument<Int>("bitrate") ?: currentBitrate
                 setBitrate(bitrate, result)
             }
@@ -93,197 +98,239 @@ class NativeBridgePlugin(
         }
     }
 
-    // ─── Server Control ──────────────────────────────────────────────────
+    // ─── Step 1 : Flutter calls getTextureId on view open ────────────────
+    // We allocate one persistent Flutter texture here and start Camera2Preview.
+
+    private fun getTextureId(result: MethodChannel.Result) {
+        activity.runOnUiThread {
+            try {
+                // Reuse existing texture if available
+                if (textureEntry == null) {
+                    textureEntry = flutterEngine.renderer.createSurfaceTexture()
+                }
+                val entry = textureEntry!!
+                val st    = entry.surfaceTexture()
+                st.setDefaultBufferSize(currentWidth, currentHeight)
+
+                // Start Camera2Preview into this texture (preview-only mode)
+                startCamera2Preview(st)
+
+                Log.i(TAG, "getTextureId → ${entry.id()}")
+                result.success(entry.id())
+            } catch (e: Exception) {
+                Log.e(TAG, "getTextureId: ${e.message}", e)
+                result.success(null)
+            }
+        }
+    }
+
+    // ─── Step 2 : User taps STREAM ───────────────────────────────────────
 
     private fun startServer(
         port: Int, width: Int, height: Int, bitrate: Int, fps: Int,
         username: String, password: String,
         result: MethodChannel.Result
     ) {
-        try {
-            currentPort = port
-            currentWidth = width
-            currentHeight = height
-            currentBitrate = bitrate
-            currentFps = fps
+        activity.runOnUiThread {
+            try {
+                currentPort    = port
+                currentWidth   = width
+                currentHeight  = height
+                currentBitrate = bitrate
+                currentFps     = fps
 
-            // Create Flutter texture for preview
-            if (textureEntry == null) {
-                textureEntry = flutterEngine.renderer.createSurfaceTexture()
-            }
-            val surfaceTexture = textureEntry!!.surfaceTexture()
-            surfaceTexture.setDefaultBufferSize(width, height)
-            surface?.release()
-            surface = Surface(surfaceTexture)
+                // Ensure we have a Flutter texture
+                if (textureEntry == null) {
+                    textureEntry = flutterEngine.renderer.createSurfaceTexture()
+                }
+                val entry = textureEntry!!
+                val st    = entry.surfaceTexture()
+                st.setDefaultBufferSize(width, height)
 
-            // Initialize RtspServerCamera2 with the Flutter surface
-            rtspServerCamera = RtspServerCamera2(activity, this, port)
+                // Stop Camera2Preview — RtspServerCamera2 will own the camera now
+                stopCamera2Preview()
 
-            val camera = rtspServerCamera!!
+                // Build the Surface that RootEncoder will render into
+                flutterSurface?.release()
+                flutterSurface = Surface(st)
 
-            // Prepare video (H.264 hardware encoding via MediaCodec)
-            val prepared = camera.prepareVideo(width, height, fps, bitrate, 2, 0) &&
-                    camera.prepareAudio(128 * 1024, 44100, true)
+                // Create RtspServerCamera2
+                rtspServerCamera?.let { cam ->
+                    if (cam.isStreaming) cam.stopStream()
+                    if (cam.isOnPreview) cam.stopPreview()
+                }
 
-            if (!prepared) {
-                Log.e(TAG, "Failed to prepare video/audio encoder")
+                val rtsp = RtspServerCamera2(activity, this, port)
+                rtspServerCamera = rtsp
+
+                // Give RootEncoder our Flutter Surface via glInterface
+                // so it renders frames there → Flutter Texture widget shows video
+                rtsp.glInterface.addMediaCodecSurface(flutterSurface!!)
+
+                val prepared = rtsp.prepareVideo(width, height, fps, bitrate, 2, 0) &&
+                               rtsp.prepareAudio(128 * 1024, 44100, true)
+
+                if (!prepared) {
+                    Log.e(TAG, "Encoder prepare failed")
+                    result.success(false)
+                    return@runOnUiThread
+                }
+
+                // Start camera preview on the RootEncoder internal surface
+                // (not our Flutter surface — that's handled by glInterface above)
+                val facing = if (isFrontCamera) CameraHelper.Facing.FRONT else CameraHelper.Facing.BACK
+                rtsp.startPreview(facing, width, height)
+
+                // Start RTSP encode + serve
+                rtsp.startStream("")
+                isStreaming     = true
+                streamStartTime = System.currentTimeMillis()
+
+                RtspCameraService.start(activity, port)
+
+                Log.i(TAG, "RTSP server started on port $port (${width}x${height}@${fps}fps)")
+                result.success(true)
+
+            } catch (e: Exception) {
+                Log.e(TAG, "startServer: ${e.message}", e)
                 result.success(false)
-                return
             }
-
-            // Start the camera preview on Flutter's surface
-            camera.startPreview(CameraHelper.Facing.BACK, width, height)
-
-            // Start the RTSP server
-            camera.startStream("")
-            isStreaming = true
-            streamStartTime = System.currentTimeMillis()
-
-            // Start foreground service
-            RtspCameraService.start(activity, port)
-
-            Log.i(TAG, "RTSP server started on port $port (${width}x${height} @ ${fps}fps)")
-            result.success(true)
-
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to start server: ${e.message}", e)
-            result.success(false)
         }
     }
+
+    // ─── stopServer ──────────────────────────────────────────────────────
 
     private fun stopServer(result: MethodChannel.Result) {
-        try {
-            rtspServerCamera?.let { camera ->
-                if (camera.isStreaming) {
-                    camera.stopStream()
+        activity.runOnUiThread {
+            try {
+                rtspServerCamera?.let { cam ->
+                    rtsp_stop(cam)
                 }
-                if (camera.isOnPreview) {
-                    camera.stopPreview()
+                rtspServerCamera = null
+                isStreaming      = false
+                connectedClients = 0
+                streamStartTime  = 0L
+
+                // Resume Camera2Preview so viewfinder still works
+                textureEntry?.surfaceTexture()?.let { st ->
+                    st.setDefaultBufferSize(currentWidth, currentHeight)
+                    startCamera2Preview(st)
                 }
+
+                RtspCameraService.stop(activity)
+                Log.i(TAG, "RTSP server stopped")
+                result.success(true)
+            } catch (e: Exception) {
+                Log.e(TAG, "stopServer: ${e.message}", e)
+                result.success(false)
             }
-            rtspServerCamera = null
-            isStreaming = false
-            connectedClients = 0
-            streamStartTime = 0L
-
-            // Stop foreground service
-            RtspCameraService.stop(activity)
-
-            Log.i(TAG, "RTSP server stopped")
-            result.success(true)
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to stop server: ${e.message}", e)
-            result.success(false)
         }
     }
+
+    // ─── switchCamera ────────────────────────────────────────────────────
 
     private fun switchCamera(result: MethodChannel.Result) {
-        try {
-            rtspServerCamera?.switchCamera()
-            Log.i(TAG, "Camera switched")
-            result.success(true)
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to switch camera: ${e.message}", e)
-            result.success(false)
+        activity.runOnUiThread {
+            try {
+                isFrontCamera = !isFrontCamera
+                if (isStreaming) {
+                    rtspServerCamera?.switchCamera()
+                } else {
+                    camera2Preview?.switchCamera()
+                }
+                Log.i(TAG, "Camera switched → ${if (isFrontCamera) "front" else "back"}")
+                result.success(true)
+            } catch (e: Exception) {
+                Log.e(TAG, "switchCamera: ${e.message}", e)
+                result.success(false)
+            }
         }
     }
+
+    // ─── setZoom ─────────────────────────────────────────────────────────
 
     private fun setZoom(level: Double, result: MethodChannel.Result) {
         try {
-            rtspServerCamera?.setZoom(level.toFloat())
+            currentZoom = level.toFloat()
+            camera2Preview?.setZoom(currentZoom)
+            rtspServerCamera?.setZoom(currentZoom)
             result.success(true)
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to set zoom: ${e.message}", e)
+            Log.e(TAG, "setZoom: ${e.message}", e)
             result.success(false)
         }
     }
 
-    private fun getTextureId(result: MethodChannel.Result) {
-        try {
-            if (textureEntry == null) {
-                textureEntry = flutterEngine.renderer.createSurfaceTexture()
-            }
-            result.success(textureEntry!!.id())
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to get texture ID: ${e.message}", e)
-            result.success(null)
-        }
-    }
+    // ─── setBitrate ──────────────────────────────────────────────────────
 
     private fun setBitrate(bitrate: Int, result: MethodChannel.Result) {
         try {
             rtspServerCamera?.setVideoBitrateOnFly(bitrate)
             currentBitrate = bitrate
             result.success(true)
-        } catch (e: Exception) {
-            result.success(false)
-        }
+        } catch (e: Exception) { result.success(false) }
     }
 
-    // ─── ConnectChecker Callbacks ────────────────────────────────────────
+    // ─── ConnectChecker ──────────────────────────────────────────────────
 
-    override fun onConnectionStarted(url: String) {
-        Log.i(TAG, "Connection starting: $url")
-    }
+    override fun onConnectionStarted(url: String)   { Log.i(TAG, "Connection starting: $url") }
+    override fun onConnectionSuccess()              { connectedClients++; Log.i(TAG, "Client connected ($connectedClients)") }
+    override fun onConnectionFailed(reason: String) { Log.w(TAG, "Connection failed: $reason") }
+    override fun onNewBitrate(bitrate: Long)        {}
+    override fun onDisconnect()                     { connectedClients = maxOf(0, connectedClients - 1) }
+    override fun onAuthError()                      { Log.w(TAG, "Auth error") }
+    override fun onAuthSuccess()                    { Log.i(TAG, "Auth success") }
 
-    override fun onConnectionSuccess() {
-        connectedClients++
-        Log.i(TAG, "Client connected (total: $connectedClients)")
-    }
-
-    override fun onConnectionFailed(reason: String) {
-        Log.w(TAG, "Connection failed: $reason")
-    }
-
-    override fun onNewBitrate(bitrate: Long) {
-        // Dynamic bitrate update from encoder
-    }
-
-    override fun onDisconnect() {
-        connectedClients = maxOf(0, connectedClients - 1)
-        Log.i(TAG, "Client disconnected (total: $connectedClients)")
-    }
-
-    override fun onAuthError() {
-        Log.w(TAG, "Authentication error")
-    }
-
-    override fun onAuthSuccess() {
-        Log.i(TAG, "Authentication successful")
-    }
-
-    // ─── Telemetry ──────────────────────────────────────────────────────
+    // ─── Telemetry ───────────────────────────────────────────────────────
 
     private fun getTelemetryData(): Map<String, Any> {
-        val camera = rtspServerCamera
-        val facing = if (camera != null) {
-            try {
-                if (camera.cameraFacing == CameraHelper.Facing.FRONT) "front" else "back"
-            } catch (_: Exception) { "back" }
-        } else "back"
-
+        val facing = if (isFrontCamera) "front" else "back"
         return mapOf(
-            "fps" to currentFps.toDouble(),
-            "bitrate" to currentBitrate,
+            "fps"              to currentFps.toDouble(),
+            "bitrate"          to currentBitrate,
             "connectedClients" to connectedClients,
-            "isStreaming" to isStreaming,
-            "resolution" to "${currentWidth}x${currentHeight}",
-            "cameraFacing" to facing,
-            "currentZoom" to 1.0
+            "isStreaming"      to isStreaming,
+            "resolution"       to "${currentWidth}x${currentHeight}",
+            "cameraFacing"     to facing,
+            "currentZoom"      to currentZoom.toDouble()
         )
     }
 
-    // ─── Cleanup ────────────────────────────────────────────────────────
+    // ─── Helpers ─────────────────────────────────────────────────────────
+
+    private fun startCamera2Preview(st: SurfaceTexture) {
+        if (camera2Preview == null) {
+            camera2Preview = Camera2Preview(activity, flutterEngine.renderer)
+        }
+        val preview = camera2Preview!!
+        if (preview.textureId == -1L || preview.textureId != (textureEntry?.id() ?: -2L)) {
+            // Open preview using existing surfaceTexture via a wrapper
+            preview.openWithExistingSurface(st, currentWidth, currentHeight, currentFps, isFrontCamera)
+        }
+    }
+
+    private fun stopCamera2Preview() {
+        camera2Preview?.closeSession()
+    }
+
+    private fun rtsp_stop(cam: RtspServerCamera2) {
+        try { if (cam.isStreaming) cam.stopStream() } catch (_: Exception) {}
+        try { if (cam.isOnPreview) cam.stopPreview() } catch (_: Exception) {}
+        try { cam.glInterface.removeMediaCodecSurface() } catch (_: Exception) {}
+    }
+
+    // ─── Cleanup ─────────────────────────────────────────────────────────
 
     fun dispose() {
         telemetryHandler.dispose()
-        rtspServerCamera?.let { camera ->
-            if (camera.isStreaming) camera.stopStream()
-            if (camera.isOnPreview) camera.stopPreview()
-        }
+        rtspServerCamera?.let { rtsp_stop(it) }
         rtspServerCamera = null
-        surface?.release()
+        camera2Preview?.close()
+        camera2Preview = null
+        flutterSurface?.release()
+        flutterSurface = null
         textureEntry?.release()
+        textureEntry = null
         RtspCameraService.stop(activity)
     }
 }

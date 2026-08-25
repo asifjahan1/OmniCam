@@ -209,7 +209,7 @@ class CameraStreamController extends GetxController
         'RTSP server running on ${_network.getRtspUrl(_storage.port)}',
         backgroundColor: const Color(0xFF00E676).withValues(alpha: 0.15),
         colorText: const Color(0xFF00E676),
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
         margin: const EdgeInsets.all(16),
         borderRadius: 14,
         duration: const Duration(seconds: 3),
