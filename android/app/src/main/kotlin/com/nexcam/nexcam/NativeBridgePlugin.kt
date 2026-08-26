@@ -200,7 +200,9 @@ class NativeBridgePlugin(
                 currentRecordPath = java.io.File(dir, fileName).absolutePath
                 
                 try {
-                    rtsp.startRecord(currentRecordPath)
+                    currentRecordPath?.let {
+                        rtsp.startRecord(it)
+                    }
                 } catch (e: Exception) {
                     Log.e(TAG, "startRecord error: ${e.message}")
                 }
