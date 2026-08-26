@@ -259,30 +259,30 @@ class RecentLivesSection extends GetView<DashboardController> {
     final size = MediaQuery.of(context).size;
     return Material(
       color: Colors.transparent,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(32),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-          child: Container(
-            width: size.width * 0.85,
-            height: size.height * 0.80,
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: NexColors.card.withValues(alpha: 0.8),
-              borderRadius: BorderRadius.circular(32),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.15),
-                width: 1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.3),
-                  blurRadius: 40,
-                  offset: const Offset(0, 20),
-                ),
-              ],
+      child: Container(
+        width: size.width * 0.85,
+        height: size.height * 0.80,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(32),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF0D3B66), Color(0xFF0A1628)],
+          ),
+          border: Border.all(
+            color: NexColors.accent.withValues(alpha: 0.25),
+            width: 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: NexColors.accent.withValues(alpha: 0.08),
+              blurRadius: 40,
+              offset: const Offset(0, 20),
             ),
-            child: Column(
+          ],
+        ),
+        child: Column(
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -322,9 +322,7 @@ class RecentLivesSection extends GetView<DashboardController> {
               ],
             ),
           ),
-        ),
-      ),
-    );
+        );
   }
 
   void _showDetailsPopup(
@@ -378,29 +376,29 @@ class RecentLivesSection extends GetView<DashboardController> {
   ) {
     return Material(
       color: Colors.transparent,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-          child: Container(
-            width: MediaQuery.of(context).size.width * 0.85,
-            padding: const EdgeInsets.all(32),
-            decoration: BoxDecoration(
-              color: NexColors.card.withValues(alpha: 0.75),
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.15),
-                width: 1,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.3),
-                  blurRadius: 40,
-                  offset: const Offset(0, 20),
-                ),
-              ],
+      child: Container(
+        width: MediaQuery.of(context).size.width * 0.85,
+        padding: const EdgeInsets.all(32),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF0D3B66), Color(0xFF0A1628)],
+          ),
+          border: Border.all(
+            color: NexColors.accent.withValues(alpha: 0.25),
+            width: 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: NexColors.accent.withValues(alpha: 0.08),
+              blurRadius: 40,
+              offset: const Offset(0, 20),
             ),
-            child: Column(
+          ],
+        ),
+        child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
@@ -488,9 +486,7 @@ class RecentLivesSection extends GetView<DashboardController> {
               ],
             ),
           ),
-        ),
-      ),
-    );
+        );
   }
 
   Widget _buildPopupButton({
