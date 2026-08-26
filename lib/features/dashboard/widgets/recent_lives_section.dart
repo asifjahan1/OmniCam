@@ -22,42 +22,97 @@ class RecentLivesSection extends GetView<DashboardController> {
         ),
         const SizedBox(height: 16),
         Expanded(
-          child: Obx(() {
-            if (controller.recentLives.isEmpty) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 32),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.videocam_off_rounded,
-                        size: 48,
-                        color: NexColors.textMuted.withValues(alpha: 0.3),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'No videos found',
-                        style: Get.textTheme.bodyMedium?.copyWith(
-                          color: NexColors.textMuted,
+          child: Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF0D3B66), Color(0xFF0A1628)],
+              ),
+              border: Border.all(
+                color: NexColors.accent.withValues(alpha: 0.25),
+                width: 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: NexColors.accent.withValues(alpha: 0.08),
+                  blurRadius: 40,
+                  offset: const Offset(0, 12),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: Stack(
+                  children: [
+                    // Main Content (List or Empty State)
+                    Positioned.fill(
+                      child: Obx(() {
+                        if (controller.recentLives.isEmpty) {
+                          return GestureDetector(
+                            onTap: () => _showHistoriesPopup(context),
+                            behavior: HitTestBehavior.opaque,
+                            child: _buildEmptyState(),
+                          );
+                        }
+                        return ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(20, 56, 20, 20),
+                          physics: const BouncingScrollPhysics(),
+                          itemCount: controller.recentLives.length,
+                          itemBuilder: (context, index) {
+                            final item = controller.recentLives[index];
+                            return _buildRecentLiveCard(context, item);
+                          },
+                        );
+                      }),
+                    ),
+
+                    // Top Right Expand Icon
+                    Positioned(
+                      top: 12,
+                      right: 12,
+                      child: InteractiveCard(
+                        onTap: () => _showHistoriesPopup(context),
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            // color: Colors.white.withValues(alpha: 0.08),
+                            color: NexColors.accentDim.withValues(alpha: 0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.open_in_full_rounded,
+                            // color: NexColors.textMuted.withValues(alpha: 0.8),
+                            color: NexColors.accent,
+                            size: 20,
+                          ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              );
-            }
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
-            return ListView.builder(
-              padding: const EdgeInsets.only(bottom: 20),
-              physics: const BouncingScrollPhysics(),
-              itemCount: controller.recentLives.length,
-              itemBuilder: (context, index) {
-                final item = controller.recentLives[index];
-                return _buildRecentLiveCard(context, item);
-              },
-            );
-          }),
+  Widget _buildEmptyState() {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(
+          Icons.videocam_off_rounded,
+          size: 48,
+          color: NexColors.textMuted.withValues(alpha: 0.3),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'No videos found',
+          style: Get.textTheme.bodyMedium?.copyWith(color: NexColors.textMuted),
         ),
       ],
     );
@@ -164,6 +219,114 @@ class RecentLivesSection extends GetView<DashboardController> {
     );
   }
 
+  void _showHistoriesPopup(BuildContext context) {
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Dismiss',
+      barrierColor: Colors.black.withValues(alpha: 0.7),
+      transitionDuration: const Duration(milliseconds: 400),
+      pageBuilder: (context, animation, secondaryAnimation) => const SizedBox(),
+      transitionBuilder: (context, animation, secondaryAnimation, child) {
+        final curvedAnimation = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutBack,
+          reverseCurve: Curves.easeInBack,
+        );
+        return Stack(
+          children: [
+            FadeTransition(
+              opacity: animation,
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
+                child: const SizedBox.expand(),
+              ),
+            ),
+            ScaleTransition(
+              scale: curvedAnimation,
+              child: FadeTransition(
+                opacity: animation,
+                child: Center(child: _buildHistoriesPopupContent(context)),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildHistoriesPopupContent(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+    return Material(
+      color: Colors.transparent,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(32),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: Container(
+            width: size.width * 0.85,
+            height: size.height * 0.80,
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: NexColors.card.withValues(alpha: 0.8),
+              borderRadius: BorderRadius.circular(32),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.15),
+                width: 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.3),
+                  blurRadius: 40,
+                  offset: const Offset(0, 20),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Live History',
+                      style: Get.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        color: Colors.white70,
+                      ),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+                const Divider(color: Colors.white12, height: 24),
+                Expanded(
+                  child: Obx(() {
+                    if (controller.recentLives.isEmpty) {
+                      return _buildEmptyState();
+                    }
+                    return ListView.builder(
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: controller.recentLives.length,
+                      itemBuilder: (context, index) {
+                        final item = controller.recentLives[index];
+                        return _buildRecentLiveCard(context, item);
+                      },
+                    );
+                  }),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   void _showDetailsPopup(
     BuildContext context,
     String title,
@@ -183,14 +346,25 @@ class RecentLivesSection extends GetView<DashboardController> {
           curve: Curves.easeOutBack,
           reverseCurve: Curves.easeInBack,
         );
-        return ScaleTransition(
-          scale: curvedAnimation,
-          child: FadeTransition(
-            opacity: animation,
-            child: Center(
-              child: _buildPopupContent(context, title, date, duration),
+        return Stack(
+          children: [
+            FadeTransition(
+              opacity: animation,
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                child: const SizedBox.expand(),
+              ),
             ),
-          ),
+            ScaleTransition(
+              scale: curvedAnimation,
+              child: FadeTransition(
+                opacity: animation,
+                child: Center(
+                  child: _buildPopupContent(context, title, date, duration),
+                ),
+              ),
+            ),
+          ],
         );
       },
     );
