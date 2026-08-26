@@ -27,7 +27,7 @@ class DashboardView extends GetView<DashboardController> {
                         const SizedBox(height: 40),
                         _buildHeroCard(),
                         const SizedBox(height: 20),
-                        _buildSecondaryCards(),
+                        _buildRecentLives(),
                         const Spacer(),
                         _buildFooter(),
                         const SizedBox(height: 16),
@@ -87,7 +87,44 @@ class DashboardView extends GetView<DashboardController> {
             ),
           ],
         ),
+        const Spacer(),
+        _buildHeaderIconButton(
+          icon: Icons.tune_rounded,
+          color: const Color(0xFF7B61FF),
+          onTap: controller.navigateToSetup,
+        ),
+        const SizedBox(width: 12),
+        _buildHeaderIconButton(
+          icon: Icons.settings_rounded,
+          color: const Color(0xFFFF6B6B),
+          onTap: controller.navigateToSettings,
+        ),
       ],
+    );
+  }
+
+  Widget _buildHeaderIconButton({
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InteractiveCard(
+      onTap: onTap,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: NexColors.card.withValues(alpha: 0.4),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: color.withValues(alpha: 0.3), width: 1),
+            ),
+            child: Icon(icon, color: color, size: 22),
+          ),
+        ),
+      ),
     );
   }
 
@@ -211,7 +248,7 @@ class DashboardView extends GetView<DashboardController> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            Icons.arrow_forward_rounded,
+                            Icons.arrow_forward_ios_rounded,
                             color: NexColors.accent,
                             size: 16,
                           ),
@@ -258,83 +295,46 @@ class DashboardView extends GetView<DashboardController> {
     );
   }
 
-  Widget _buildSecondaryCards() {
-    return Row(
+  Widget _buildRecentLives() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: _buildSecondaryCard(
-            icon: Icons.tune_rounded,
-            title: 'Setup\nWizard',
-            subtitle: 'Configure',
-            color: const Color(0xFF7B61FF),
-            onTap: controller.navigateToSetup,
+        Text(
+          'Recent Lives',
+          style: Get.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.3,
           ),
         ),
-        const SizedBox(width: 16),
-        Expanded(
-          child: _buildSecondaryCard(
-            icon: Icons.settings_rounded,
-            title: 'Settings',
-            subtitle: 'Customize',
-            color: const Color(0xFFFF6B6B),
-            onTap: controller.navigateToSettings,
-          ),
-        ),
+        const SizedBox(height: 16),
+        Obx(() {
+          if (controller.recentLives.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
+                child: Column(
+                  children: [
+                    Icon(
+                      Icons.videocam_off_rounded,
+                      size: 48,
+                      color: NexColors.textMuted.withValues(alpha: 0.3),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'No videos found',
+                      style: Get.textTheme.bodyMedium?.copyWith(
+                        color: NexColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+          // Placeholder for actual list items
+          return const SizedBox();
+        }),
       ],
-    );
-  }
-
-  Widget _buildSecondaryCard({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return InteractiveCard(
-      onTap: onTap,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              color: NexColors.card.withValues(alpha: 0.4),
-              border: Border.all(color: color.withValues(alpha: 0.3), width: 1),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(icon, color: color, size: 24),
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  title,
-                  style: Get.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    height: 1.3,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  subtitle,
-                  style: Get.textTheme.labelSmall?.copyWith(
-                    color: NexColors.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 

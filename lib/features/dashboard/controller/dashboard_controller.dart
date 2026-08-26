@@ -10,6 +10,7 @@ class DashboardController extends GetxController
 
   final isSetupComplete = false.obs;
   final ipAddress = '0.0.0.0'.obs;
+  final recentLives = [].obs;
 
   @override
   void onInit() {
