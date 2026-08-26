@@ -74,8 +74,7 @@ class SettingsController extends GetxController {
     AppUtils.hapticLight();
   }
 
-  String get bitrateDisplay =>
-      AppUtils.formatBitrate(selectedBitrate.value);
+  String get bitrateDisplay => AppUtils.formatBitrate(selectedBitrate.value);
 
   String get rtspUrl => _network.getRtspUrl(serverPort.value);
 }

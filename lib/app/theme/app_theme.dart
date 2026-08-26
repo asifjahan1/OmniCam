@@ -152,10 +152,7 @@ class NexTheme {
           horizontal: 20,
           vertical: 18,
         ),
-        hintStyle: const TextStyle(
-          color: NexColors.textMuted,
-          fontSize: 15,
-        ),
+        hintStyle: const TextStyle(color: NexColors.textMuted, fontSize: 15),
         labelStyle: const TextStyle(
           color: NexColors.textSecondary,
           fontSize: 14,
@@ -165,9 +162,7 @@ class NexTheme {
       cardTheme: CardThemeData(
         color: NexColors.card,
         elevation: 0,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
       sliderTheme: const SliderThemeData(
         activeTrackColor: NexColors.accent,

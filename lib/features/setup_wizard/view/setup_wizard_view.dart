@@ -151,38 +151,44 @@ class SetupWizardView extends GetView<SetupWizardController> {
             ),
             decoration: const InputDecoration(
               hintText: 'admin',
-              prefixIcon:
-                  Icon(Icons.account_circle_rounded, color: NexColors.textMuted),
+              prefixIcon: Icon(
+                Icons.account_circle_rounded,
+                color: NexColors.textMuted,
+              ),
             ),
           ),
           const SizedBox(height: 24),
           _buildFieldLabel('PASSWORD', Icons.lock_rounded),
           const SizedBox(height: 10),
-          Obx(() => TextFormField(
-                controller: controller.passwordController,
-                obscureText: !controller.isPasswordVisible.value,
-                validator: controller.validatePassword,
-                style: const TextStyle(
-                  color: NexColors.textPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
+          Obx(
+            () => TextFormField(
+              controller: controller.passwordController,
+              obscureText: !controller.isPasswordVisible.value,
+              validator: controller.validatePassword,
+              style: const TextStyle(
+                color: NexColors.textPrimary,
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+              ),
+              decoration: InputDecoration(
+                hintText: '••••••••',
+                prefixIcon: const Icon(
+                  Icons.key_rounded,
+                  color: NexColors.textMuted,
                 ),
-                decoration: InputDecoration(
-                  hintText: '••••••••',
-                  prefixIcon: const Icon(Icons.key_rounded,
-                      color: NexColors.textMuted),
-                  suffixIcon: IconButton(
-                    onPressed: controller.togglePasswordVisibility,
-                    icon: Icon(
-                      controller.isPasswordVisible.value
-                          ? Icons.visibility_off_rounded
-                          : Icons.visibility_rounded,
-                      color: NexColors.textMuted,
-                      size: 22,
-                    ),
+                suffixIcon: IconButton(
+                  onPressed: controller.togglePasswordVisibility,
+                  icon: Icon(
+                    controller.isPasswordVisible.value
+                        ? Icons.visibility_off_rounded
+                        : Icons.visibility_rounded,
+                    color: NexColors.textMuted,
+                    size: 22,
                   ),
                 ),
-              )),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -207,45 +213,48 @@ class SetupWizardView extends GetView<SetupWizardController> {
   }
 
   Widget _buildSaveButton() {
-    return Obx(() => SizedBox(
-          width: double.infinity,
-          height: 58,
-          child: ElevatedButton(
-            onPressed:
-                controller.isSaving.value ? null : controller.saveAndContinue,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: NexColors.accent,
-              foregroundColor: NexColors.background,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-              ),
-              elevation: 0,
+    return Obx(
+      () => SizedBox(
+        width: double.infinity,
+        height: 58,
+        child: ElevatedButton(
+          onPressed: controller.isSaving.value
+              ? null
+              : controller.saveAndContinue,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: NexColors.accent,
+            foregroundColor: NexColors.background,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
             ),
-            child: controller.isSaving.value
-                ? const SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: NexColors.background,
-                    ),
-                  )
-                : const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.save_rounded, size: 22),
-                      SizedBox(width: 10),
-                      Text(
-                        'Save & Continue',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.3,
-                        ),
-                      ),
-                    ],
-                  ),
+            elevation: 0,
           ),
-        ));
+          child: controller.isSaving.value
+              ? const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    color: NexColors.background,
+                  ),
+                )
+              : const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.save_rounded, size: 22),
+                    SizedBox(width: 10),
+                    Text(
+                      'Save & Continue',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
   }
 }

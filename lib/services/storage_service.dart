@@ -40,15 +40,13 @@ class StorageService extends GetxService {
   Future<String> get password async =>
       await readSecure(AppConstants.keyPassword) ?? '';
 
-  String get resolution =>
-      read<String>(AppConstants.keyResolution) ?? '1080p';
+  String get resolution => read<String>(AppConstants.keyResolution) ?? '1080p';
   int get fps => read<int>(AppConstants.keyFps) ?? AppConstants.defaultFps;
   int get bitrate =>
       read<int>(AppConstants.keyBitrate) ?? AppConstants.defaultBitrate;
   String get codec =>
       read<String>(AppConstants.keyCodec) ?? AppConstants.defaultCodec;
-  bool get batterySaver =>
-      read<bool>(AppConstants.keyBatterySaver) ?? false;
+  bool get batterySaver => read<bool>(AppConstants.keyBatterySaver) ?? false;
   bool get isSetupComplete =>
       read<bool>(AppConstants.keySetupComplete) ?? false;
 

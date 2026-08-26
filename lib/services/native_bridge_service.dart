@@ -37,10 +37,12 @@ class StreamTelemetry {
 }
 
 class NativeBridgeService extends GetxService {
-  static const MethodChannel _methodChannel =
-      MethodChannel(AppConstants.methodChannel);
-  static const EventChannel _eventChannel =
-      EventChannel(AppConstants.eventChannel);
+  static const MethodChannel _methodChannel = MethodChannel(
+    AppConstants.methodChannel,
+  );
+  static const EventChannel _eventChannel = EventChannel(
+    AppConstants.eventChannel,
+  );
 
   StreamSubscription? _telemetrySubscription;
   final telemetry = StreamTelemetry().obs;
