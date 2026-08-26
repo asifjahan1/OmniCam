@@ -17,12 +17,8 @@ class SetupWizardController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    portController = TextEditingController(
-      text: _storage.port.toString(),
-    );
-    usernameController = TextEditingController(
-      text: _storage.username,
-    );
+    portController = TextEditingController(text: _storage.port.toString());
+    usernameController = TextEditingController(text: _storage.username);
     passwordController = TextEditingController();
 
     // Load existing password
@@ -80,7 +76,7 @@ class SetupWizardController extends GetxController {
         'Server configuration saved securely',
         backgroundColor: const Color(0xFF00E676).withValues(alpha: 0.15),
         colorText: const Color(0xFF00E676),
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
         margin: const EdgeInsets.all(16),
         borderRadius: 14,
         duration: const Duration(seconds: 2),
@@ -91,7 +87,7 @@ class SetupWizardController extends GetxController {
         'Failed to save configuration',
         backgroundColor: const Color(0xFFFF5252).withValues(alpha: 0.15),
         colorText: const Color(0xFFFF5252),
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
         margin: const EdgeInsets.all(16),
       );
     } finally {

@@ -163,10 +163,6 @@ class NativeBridgePlugin(
                 val rtsp = RtspServerCamera2(activity, this, port)
                 rtspServerCamera = rtsp
 
-                // Give RootEncoder our Flutter Surface via glInterface
-                // so it renders frames there → Flutter Texture widget shows video
-                rtsp.glInterface.addMediaCodecSurface(flutterSurface!!)
-
                 val prepared = rtsp.prepareVideo(width, height, fps, bitrate, 2, 0) &&
                                rtsp.prepareAudio(128 * 1024, 44100, true)
 
@@ -176,13 +172,28 @@ class NativeBridgePlugin(
                     return@runOnUiThread
                 }
 
-                // Start camera preview on the RootEncoder internal surface
-                // (not our Flutter surface — that's handled by glInterface above)
+                // Set RTSP auth credentials if provided
+                if (username.isNotEmpty() && password.isNotEmpty()) {
+                    try {
+                        rtsp.getStreamClient().setAuthorization(username, password)
+                    } catch (e: Exception) {
+                        Log.w(TAG, "setAuthorization: ${e.message}")
+                    }
+                }
+
+                // Start camera preview — this initializes the GL pipeline
                 val facing = if (isFrontCamera) CameraHelper.Facing.FRONT else CameraHelper.Facing.BACK
                 rtsp.startPreview(facing, width, height)
 
+                // GL pipeline is now active, safe to add Flutter surface
+                try {
+                    rtsp.glInterface.addMediaCodecSurface(flutterSurface!!)
+                } catch (e: Exception) {
+                    Log.e(TAG, "addMediaCodecSurface error: ${e.message}")
+                }
+
                 // Start RTSP encode + serve
-                rtsp.startStream("live")
+                rtsp.startStream("")
                 isStreaming     = true
                 streamStartTime = System.currentTimeMillis()
 
@@ -211,6 +222,10 @@ class NativeBridgePlugin(
                 connectedClients = 0
                 streamStartTime  = 0L
 
+                // Release the surface created for RtspServerCamera2
+                flutterSurface?.release()
+                flutterSurface = null
+
                 // Resume Camera2Preview so viewfinder still works
                 textureEntry?.surfaceTexture()?.let { st ->
                     st.setDefaultBufferSize(currentWidth, currentHeight)
@@ -236,7 +251,13 @@ class NativeBridgePlugin(
                 if (isStreaming) {
                     rtspServerCamera?.switchCamera()
                 } else {
-                    camera2Preview?.switchCamera()
+                    // Reopen Camera2Preview with the new camera facing
+                    textureEntry?.surfaceTexture()?.let { st ->
+                        st.setDefaultBufferSize(currentWidth, currentHeight)
+                        camera2Preview?.openWithExistingSurface(
+                            st, currentWidth, currentHeight, currentFps, isFrontCamera
+                        )
+                    }
                 }
                 Log.i(TAG, "Camera switched → ${if (isFrontCamera) "front" else "back"}")
                 result.success(true)

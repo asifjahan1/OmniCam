@@ -120,7 +120,7 @@ class CameraStreamController extends GetxController
           'Camera permission is needed to stream',
           backgroundColor: Colors.red.withValues(alpha: 0.15),
           colorText: Colors.red,
-          snackPosition: SnackPosition.BOTTOM,
+          snackPosition: SnackPosition.TOP,
           margin: const EdgeInsets.all(16),
         );
         Get.back();
@@ -154,7 +154,7 @@ class CameraStreamController extends GetxController
         'Could not initialize camera: $e',
         backgroundColor: Colors.red.withValues(alpha: 0.15),
         colorText: Colors.red,
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
         margin: const EdgeInsets.all(16),
       );
     } finally {
@@ -200,10 +200,6 @@ class CameraStreamController extends GetxController
       recordPulseController.repeat(reverse: true);
       WakelockPlus.enable();
 
-      // Refresh texture
-      final id = await _bridge.getTextureId();
-      textureId.value = id;
-
       Get.snackbar(
         'Streaming Started',
         'RTSP server running on ${_network.getRtspUrl(_storage.port)}',
@@ -220,7 +216,7 @@ class CameraStreamController extends GetxController
         'Could not initialize the RTSP server',
         backgroundColor: Colors.red.withValues(alpha: 0.15),
         colorText: Colors.red,
-        snackPosition: SnackPosition.BOTTOM,
+        snackPosition: SnackPosition.TOP,
         margin: const EdgeInsets.all(16),
       );
     }

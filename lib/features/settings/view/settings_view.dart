@@ -32,7 +32,10 @@ class SettingsView extends GetView<SettingsController> {
                     const SizedBox(height: 12),
                     _buildCodecSetting(),
                     const SizedBox(height: 28),
-                    _buildSectionHeader('POWER', Icons.battery_charging_full_rounded),
+                    _buildSectionHeader(
+                      'POWER',
+                      Icons.battery_charging_full_rounded,
+                    ),
                     const SizedBox(height: 12),
                     _buildBatterySaverSetting(),
                     const SizedBox(height: 28),
@@ -104,90 +107,96 @@ class SettingsView extends GetView<SettingsController> {
   Widget _buildResolutionSetting() {
     return _settingCard(
       title: 'Resolution',
-      child: Obx(() => Row(
-            children: controller.resolutionOptions.map((res) {
-              final isSelected = controller.selectedResolution.value == res;
-              return Expanded(
-                child: GestureDetector(
-                  onTap: () => controller.setResolution(res),
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    decoration: BoxDecoration(
+      child: Obx(
+        () => Row(
+          children: controller.resolutionOptions.map((res) {
+            final isSelected = controller.selectedResolution.value == res;
+            return Expanded(
+              child: GestureDetector(
+                onTap: () => controller.setResolution(res),
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? NexColors.accent.withValues(alpha: 0.15)
+                        : NexColors.surfaceLight,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
                       color: isSelected
-                          ? NexColors.accent.withValues(alpha: 0.15)
-                          : NexColors.surfaceLight,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isSelected
-                            ? NexColors.accent.withValues(alpha: 0.5)
-                            : Colors.transparent,
-                        width: 1.5,
-                      ),
+                          ? NexColors.accent.withValues(alpha: 0.5)
+                          : Colors.transparent,
+                      width: 1.5,
                     ),
-                    child: Center(
-                      child: Text(
-                        res,
-                        style: TextStyle(
-                          color: isSelected
-                              ? NexColors.accent
-                              : NexColors.textSecondary,
-                          fontWeight:
-                              isSelected ? FontWeight.w700 : FontWeight.w500,
-                          fontSize: 13,
-                        ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      res,
+                      style: TextStyle(
+                        color: isSelected
+                            ? NexColors.accent
+                            : NexColors.textSecondary,
+                        fontWeight: isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        fontSize: 13,
                       ),
                     ),
                   ),
                 ),
-              );
-            }).toList(),
-          )),
+              ),
+            );
+          }).toList(),
+        ),
+      ),
     );
   }
 
   Widget _buildFpsSetting() {
     return _settingCard(
       title: 'Frame Rate',
-      child: Obx(() => Row(
-            children: AppConstants.fpsPresets.map((fps) {
-              final isSelected = controller.selectedFps.value == fps;
-              return Expanded(
-                child: GestureDetector(
-                  onTap: () => controller.setFps(fps),
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    decoration: BoxDecoration(
+      child: Obx(
+        () => Row(
+          children: AppConstants.fpsPresets.map((fps) {
+            final isSelected = controller.selectedFps.value == fps;
+            return Expanded(
+              child: GestureDetector(
+                onTap: () => controller.setFps(fps),
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? NexColors.accent.withValues(alpha: 0.15)
+                        : NexColors.surfaceLight,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
                       color: isSelected
-                          ? NexColors.accent.withValues(alpha: 0.15)
-                          : NexColors.surfaceLight,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isSelected
-                            ? NexColors.accent.withValues(alpha: 0.5)
-                            : Colors.transparent,
-                        width: 1.5,
-                      ),
+                          ? NexColors.accent.withValues(alpha: 0.5)
+                          : Colors.transparent,
+                      width: 1.5,
                     ),
-                    child: Center(
-                      child: Text(
-                        '${fps}fps',
-                        style: TextStyle(
-                          color: isSelected
-                              ? NexColors.accent
-                              : NexColors.textSecondary,
-                          fontWeight:
-                              isSelected ? FontWeight.w700 : FontWeight.w500,
-                          fontSize: 13,
-                        ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      '${fps}fps',
+                      style: TextStyle(
+                        color: isSelected
+                            ? NexColors.accent
+                            : NexColors.textSecondary,
+                        fontWeight: isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        fontSize: 13,
                       ),
                     ),
                   ),
                 ),
-              );
-            }).toList(),
-          )),
+              ),
+            );
+          }).toList(),
+        ),
+      ),
     );
   }
 
@@ -228,12 +237,14 @@ class SettingsView extends GetView<SettingsController> {
             const Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('1 Mbps',
-                    style:
-                        TextStyle(color: NexColors.textMuted, fontSize: 11)),
-                Text('20 Mbps',
-                    style:
-                        TextStyle(color: NexColors.textMuted, fontSize: 11)),
+                Text(
+                  '1 Mbps',
+                  style: TextStyle(color: NexColors.textMuted, fontSize: 11),
+                ),
+                Text(
+                  '20 Mbps',
+                  style: TextStyle(color: NexColors.textMuted, fontSize: 11),
+                ),
               ],
             ),
           ],
@@ -245,45 +256,48 @@ class SettingsView extends GetView<SettingsController> {
   Widget _buildCodecSetting() {
     return _settingCard(
       title: 'Codec',
-      child: Obx(() => Row(
-            children: controller.codecOptions.map((codec) {
-              final isSelected = controller.selectedCodec.value == codec;
-              return Expanded(
-                child: GestureDetector(
-                  onTap: () => controller.setCodec(codec),
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    decoration: BoxDecoration(
+      child: Obx(
+        () => Row(
+          children: controller.codecOptions.map((codec) {
+            final isSelected = controller.selectedCodec.value == codec;
+            return Expanded(
+              child: GestureDetector(
+                onTap: () => controller.setCodec(codec),
+                child: Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? NexColors.accent.withValues(alpha: 0.15)
+                        : NexColors.surfaceLight,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
                       color: isSelected
-                          ? NexColors.accent.withValues(alpha: 0.15)
-                          : NexColors.surfaceLight,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isSelected
-                            ? NexColors.accent.withValues(alpha: 0.5)
-                            : Colors.transparent,
-                        width: 1.5,
-                      ),
+                          ? NexColors.accent.withValues(alpha: 0.5)
+                          : Colors.transparent,
+                      width: 1.5,
                     ),
-                    child: Center(
-                      child: Text(
-                        codec,
-                        style: TextStyle(
-                          color: isSelected
-                              ? NexColors.accent
-                              : NexColors.textSecondary,
-                          fontWeight:
-                              isSelected ? FontWeight.w700 : FontWeight.w500,
-                          fontSize: 14,
-                        ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      codec,
+                      style: TextStyle(
+                        color: isSelected
+                            ? NexColors.accent
+                            : NexColors.textSecondary,
+                        fontWeight: isSelected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        fontSize: 14,
                       ),
                     ),
                   ),
                 ),
-              );
-            }).toList(),
-          )),
+              ),
+            );
+          }).toList(),
+        ),
+      ),
     );
   }
 
@@ -292,76 +306,83 @@ class SettingsView extends GetView<SettingsController> {
       title: 'Battery Saver',
       subtitle:
           'Automatically reduces FPS and bitrate when battery is below 20%',
-      child: Obx(() => Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                controller.batterySaver.value ? 'Enabled' : 'Disabled',
-                style: TextStyle(
-                  color: controller.batterySaver.value
-                      ? NexColors.success
-                      : NexColors.textMuted,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 15,
-                ),
+      child: Obx(
+        () => Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              controller.batterySaver.value ? 'Enabled' : 'Disabled',
+              style: TextStyle(
+                color: controller.batterySaver.value
+                    ? NexColors.success
+                    : NexColors.textMuted,
+                fontWeight: FontWeight.w600,
+                fontSize: 15,
               ),
-              Switch.adaptive(
-                value: controller.batterySaver.value,
-                onChanged: controller.toggleBatterySaver,
-                activeTrackColor: NexColors.accent,
-                activeThumbColor: NexColors.accent,
-              ),
-            ],
-          )),
+            ),
+            Switch.adaptive(
+              value: controller.batterySaver.value,
+              onChanged: controller.toggleBatterySaver,
+              activeTrackColor: NexColors.accent,
+              activeThumbColor: NexColors.accent,
+            ),
+          ],
+        ),
+      ),
     );
   }
 
   Widget _buildRtspUrlCard() {
-    return Obx(() => _settingCard(
-          title: 'RTSP URL Preview',
-          child: GestureDetector(
-            onTap: () {
-              AppUtils.copyToClipboard(controller.rtspUrl);
-              Get.snackbar(
-                'Copied',
-                'RTSP URL copied to clipboard',
-                snackPosition: SnackPosition.BOTTOM,
-                margin: const EdgeInsets.all(16),
-                backgroundColor: NexColors.accent.withValues(alpha: 0.15),
-                colorText: NexColors.accent,
-                duration: const Duration(seconds: 2),
-              );
-            },
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: NexColors.surfaceLight,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: NexColors.accent.withValues(alpha: 0.2),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      controller.rtspUrl,
-                      style: const TextStyle(
-                        color: NexColors.accent,
-                        fontFamily: 'SF Mono',
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  const Icon(Icons.copy_rounded,
-                      color: NexColors.textMuted, size: 18),
-                ],
+    return Obx(
+      () => _settingCard(
+        title: 'RTSP URL Preview',
+        child: GestureDetector(
+          onTap: () {
+            AppUtils.copyToClipboard(controller.rtspUrl);
+            Get.snackbar(
+              'Copied',
+              'RTSP URL copied to clipboard',
+              snackPosition: SnackPosition.TOP,
+              margin: const EdgeInsets.all(16),
+              backgroundColor: NexColors.accent.withValues(alpha: 0.15),
+              colorText: NexColors.accent,
+              duration: const Duration(seconds: 2),
+            );
+          },
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: NexColors.surfaceLight,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: NexColors.accent.withValues(alpha: 0.2),
               ),
             ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    controller.rtspUrl,
+                    style: const TextStyle(
+                      color: NexColors.accent,
+                      fontFamily: 'SF Mono',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const Icon(
+                  Icons.copy_rounded,
+                  color: NexColors.textMuted,
+                  size: 18,
+                ),
+              ],
+            ),
           ),
-        ));
+        ),
+      ),
+    );
   }
 
   Widget _buildAboutCard() {

@@ -152,7 +152,7 @@ class CameraView extends GetView<CameraStreamController> {
                                   Get.snackbar(
                                     'Copied',
                                     'IP address copied',
-                                    snackPosition: SnackPosition.BOTTOM,
+                                    snackPosition: SnackPosition.TOP,
                                     margin: const EdgeInsets.all(16),
                                     backgroundColor: NexColors.accent
                                         .withValues(alpha: 0.15),

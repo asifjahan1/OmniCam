@@ -193,12 +193,15 @@ class Camera2Preview(
 
     @SuppressLint("MissingPermission")
     private fun openCamera(facingFront: Boolean, previewSurf: Surface, w: Int, h: Int, fps: Int) {
-        val reader = ImageReader.newInstance(w, h, ImageFormat.YUV_420_888, 3).also {
-            it.setOnImageAvailableListener({ r ->
-                val img = r.acquireLatestImage() ?: return@setOnImageAvailableListener
-                try { onFrame?.invoke(img) } finally { img.close() }
-            }, cameraHandler)
-        }
+        // Only allocate ImageReader if a frame callback is registered (saves ~15 MB)
+        val reader: ImageReader? = if (onFrame != null) {
+            ImageReader.newInstance(w, h, ImageFormat.YUV_420_888, 3).also {
+                it.setOnImageAvailableListener({ r ->
+                    val img = r.acquireLatestImage() ?: return@setOnImageAvailableListener
+                    try { onFrame?.invoke(img) } finally { img.close() }
+                }, cameraHandler)
+            }
+        } else null
         imageReader = reader
 
         val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
@@ -229,9 +232,9 @@ class Camera2Preview(
         }
     }
 
-    private fun createSession(cam: CameraDevice, preview: Surface, reader: ImageReader) {
+    private fun createSession(cam: CameraDevice, preview: Surface, reader: ImageReader?) {
         try {
-            val surfaces = listOf(preview, reader.surface)
+            val surfaces = if (reader != null) listOf(preview, reader.surface) else listOf(preview)
             val cb = sessionCb(cam, preview, reader)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 val executor: Executor = Executor { cmd -> cameraHandler?.post(cmd) }
@@ -248,7 +251,7 @@ class Camera2Preview(
     }
 
     private fun sessionCb(
-        cam: CameraDevice, preview: Surface, reader: ImageReader
+        cam: CameraDevice, preview: Surface, reader: ImageReader?
     ) = object : CameraCaptureSession.StateCallback() {
         override fun onConfigured(s: CameraCaptureSession) {
             captureSession = s; startRepeating(cam, s, preview, reader)
@@ -258,12 +261,12 @@ class Camera2Preview(
 
     private fun startRepeating(
         cam: CameraDevice, session: CameraCaptureSession,
-        preview: Surface, reader: ImageReader
+        preview: Surface, reader: ImageReader?
     ) {
         try {
             val req = cam.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
                 addTarget(preview)
-                addTarget(reader.surface)
+                reader?.surface?.let { addTarget(it) }
                 set(CaptureRequest.CONTROL_AF_MODE,  CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_VIDEO)
                 set(CaptureRequest.CONTROL_AE_MODE,  CaptureRequest.CONTROL_AE_MODE_ON)
                 set(CaptureRequest.CONTROL_AWB_MODE, CaptureRequest.CONTROL_AWB_MODE_AUTO)

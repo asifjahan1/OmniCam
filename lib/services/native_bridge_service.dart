@@ -87,7 +87,7 @@ class NativeBridgeService extends GetxService {
     try {
       _stopTelemetryStream();
       final result = await _methodChannel.invokeMethod<bool>('stopServer');
-      textureId.value = null;
+      // Don't null textureId — native side resumes Camera2Preview on the same texture
       return result ?? false;
     } on PlatformException catch (e) {
       Get.log('NativeBridge: stopServer failed: ${e.message}');
