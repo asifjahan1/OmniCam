@@ -29,6 +29,7 @@ dependencies:
   # Icons
   cupertino_icons: ^1.0.8
   flutter_animate: ^4.5.2
+  flutter_vlc_player: ^7.4.4
 
 dev_dependencies:
   flutter_test:

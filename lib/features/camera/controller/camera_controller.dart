@@ -11,6 +11,7 @@ import 'package:nexcam/app/core/utils.dart';
 import 'package:nexcam/services/native_bridge_service.dart';
 import 'package:nexcam/services/network_service.dart';
 import 'package:nexcam/services/storage_service.dart';
+import 'package:nexcam/features/dashboard/controller/dashboard_controller.dart';
 
 class CameraStreamController extends GetxController
     with GetTickerProviderStateMixin {
@@ -225,7 +226,25 @@ class CameraStreamController extends GetxController
   }
 
   Future<void> _stopStream() async {
-    await _bridge.stopServer();
+    final recordedPath = await _bridge.stopServer();
+    
+    if (recordedPath != null && _streamStartTime != null) {
+      final durationStr = uptimeStr.value;
+      final dateStr = DateFormat('dd MMM, hh:mm a').format(_streamStartTime!);
+      
+      await _storage.addRecentLive({
+        'title': 'Live Stream',
+        'date': dateStr,
+        'duration': durationStr,
+        'path': recordedPath,
+      });
+
+      // Update DashboardController if registered
+      if (Get.isRegistered<DashboardController>()) {
+        Get.find<DashboardController>().loadRecentLives();
+      }
+    }
+
     isStreaming.value = false;
     _streamStartTime = null;
     _uptimeTimer?.cancel();

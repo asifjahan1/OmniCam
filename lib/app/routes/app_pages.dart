@@ -8,6 +8,7 @@ import 'package:nexcam/features/camera/view/camera_view.dart';
 import 'package:nexcam/features/dashboard/view/dashboard_view.dart';
 import 'package:nexcam/features/settings/view/settings_view.dart';
 import 'package:nexcam/features/setup_wizard/view/setup_wizard_view.dart';
+import 'package:nexcam/features/video_player/view/video_player_view.dart';
 
 class AppPages {
   AppPages._();
@@ -41,6 +42,12 @@ class AppPages {
       page: () => const SettingsView(),
       binding: SettingsBinding(),
       transition: Transition.rightToLeftWithFade,
+      transitionDuration: const Duration(milliseconds: 300),
+    ),
+    GetPage(
+      name: AppRoutes.videoPlayer,
+      page: () => const VideoPlayerView(),
+      transition: Transition.fadeIn,
       transitionDuration: const Duration(milliseconds: 300),
     ),
   ];

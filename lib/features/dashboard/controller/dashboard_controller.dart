@@ -18,6 +18,11 @@ class DashboardController extends GetxController
     isSetupComplete.value = _storage.isSetupComplete;
     ipAddress.value = _network.ipAddress.value;
     ever(_network.ipAddress, (ip) => ipAddress.value = ip);
+    loadRecentLives();
+  }
+
+  void loadRecentLives() {
+    recentLives.value = _storage.recentLives;
   }
 
   @override

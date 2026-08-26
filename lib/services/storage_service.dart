@@ -74,4 +74,14 @@ class StorageService extends GetxService {
     if (bitrate != null) await write(AppConstants.keyBitrate, bitrate);
     if (codec != null) await write(AppConstants.keyCodec, codec);
   }
+
+  // ─── History ──────────────────────────────────────────────────────────
+
+  List<dynamic> get recentLives => read<List<dynamic>>('recent_lives') ?? [];
+
+  Future<void> addRecentLive(Map<String, dynamic> live) async {
+    final currentLives = recentLives;
+    currentLives.insert(0, live); // add to top
+    await write('recent_lives', currentLives);
+  }
 }

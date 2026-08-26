@@ -52,6 +52,7 @@ class NativeBridgePlugin(
 
     // ── RootEncoder RTSP server ───────────────────────────────────────────
     private var rtspServerCamera: RtspServerCamera2? = null
+    private var currentRecordPath: String? = null
     private var isStreaming      = false
     private var connectedClients = 0
     private var streamStartTime  = 0L
@@ -193,6 +194,17 @@ class NativeBridgePlugin(
                 }
 
                 // Start RTSP encode + serve
+                val dir = activity.getExternalFilesDir(null)
+                if (dir != null && !dir.exists()) dir.mkdirs()
+                val fileName = "live_history_${System.currentTimeMillis()}.mp4"
+                currentRecordPath = java.io.File(dir, fileName).absolutePath
+                
+                try {
+                    rtsp.startRecord(currentRecordPath)
+                } catch (e: Exception) {
+                    Log.e(TAG, "startRecord error: ${e.message}")
+                }
+
                 rtsp.startStream("")
                 isStreaming     = true
                 streamStartTime = System.currentTimeMillis()
@@ -214,6 +226,9 @@ class NativeBridgePlugin(
     private fun stopServer(result: MethodChannel.Result) {
         activity.runOnUiThread {
             try {
+                val savedPath = currentRecordPath
+                currentRecordPath = null
+
                 rtspServerCamera?.let { cam ->
                     rtsp_stop(cam)
                 }
@@ -233,11 +248,11 @@ class NativeBridgePlugin(
                 }
 
                 RtspCameraService.stop(activity)
-                Log.i(TAG, "RTSP server stopped")
-                result.success(true)
+                Log.i(TAG, "RTSP server stopped. Recorded to: $savedPath")
+                result.success(savedPath)
             } catch (e: Exception) {
                 Log.e(TAG, "stopServer: ${e.message}", e)
-                result.success(false)
+                result.success(null)
             }
         }
     }
@@ -335,6 +350,7 @@ class NativeBridgePlugin(
     }
 
     private fun rtsp_stop(cam: RtspServerCamera2) {
+        try { if (cam.isRecording) cam.stopRecord() } catch (_: Exception) {}
         try { if (cam.isStreaming) cam.stopStream() } catch (_: Exception) {}
         try { if (cam.isOnPreview) cam.stopPreview() } catch (_: Exception) {}
         try { cam.glInterface.removeMediaCodecSurface() } catch (_: Exception) {}

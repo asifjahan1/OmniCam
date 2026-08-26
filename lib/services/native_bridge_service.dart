@@ -84,16 +84,15 @@ class NativeBridgeService extends GetxService {
     }
   }
 
-  /// Stops the RTSP server and releases camera
-  Future<bool> stopServer() async {
+  /// Stops the RTSP server and releases camera, returns the recorded file path
+  Future<String?> stopServer() async {
     try {
       _stopTelemetryStream();
-      final result = await _methodChannel.invokeMethod<bool>('stopServer');
-      // Don't null textureId — native side resumes Camera2Preview on the same texture
-      return result ?? false;
+      final result = await _methodChannel.invokeMethod<String>('stopServer');
+      return result;
     } on PlatformException catch (e) {
       Get.log('NativeBridge: stopServer failed: ${e.message}');
-      return false;
+      return null;
     }
   }
 

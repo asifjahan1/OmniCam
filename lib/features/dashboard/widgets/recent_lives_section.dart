@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:nexcam/app/theme/app_theme.dart';
 import 'package:nexcam/features/dashboard/controller/dashboard_controller.dart';
+import 'package:nexcam/app/routes/app_routes.dart';
 import 'interactive_card.dart';
 
 class RecentLivesSection extends GetView<DashboardController> {
@@ -128,11 +129,14 @@ class RecentLivesSection extends GetView<DashboardController> {
     final duration = item is Map && item.containsKey('duration')
         ? item['duration']
         : '45 mins';
+    final path = item is Map && item.containsKey('path')
+        ? item['path'] as String
+        : '';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       child: InteractiveCard(
-        onTap: () => _showDetailsPopup(context, title, date, duration),
+        onTap: () => _showDetailsPopup(context, title, date, duration, path),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(18),
           child: BackdropFilter(
@@ -330,6 +334,7 @@ class RecentLivesSection extends GetView<DashboardController> {
     String title,
     String date,
     String duration,
+    String path,
   ) {
     showGeneralDialog(
       context: context,
@@ -358,7 +363,7 @@ class RecentLivesSection extends GetView<DashboardController> {
               child: FadeTransition(
                 opacity: animation,
                 child: Center(
-                  child: _buildPopupContent(context, title, date, duration),
+                  child: _buildPopupContent(context, title, date, duration, path),
                 ),
               ),
             ),
@@ -373,6 +378,7 @@ class RecentLivesSection extends GetView<DashboardController> {
     String title,
     String date,
     String duration,
+    String path,
   ) {
     return Material(
       color: Colors.transparent,
@@ -478,7 +484,19 @@ class RecentLivesSection extends GetView<DashboardController> {
                         label: 'Play',
                         color: NexColors.accent,
                         isPrimary: true,
-                        onTap: () => Navigator.pop(context),
+                        onTap: () {
+                          Navigator.pop(context);
+                          if (path.isNotEmpty) {
+                            Get.toNamed(AppRoutes.videoPlayer, arguments: path);
+                          } else {
+                            Get.snackbar(
+                              'Error',
+                              'Video file not found',
+                              backgroundColor: Colors.red.withValues(alpha: 0.15),
+                              colorText: Colors.red,
+                            );
+                          }
+                        },
                       ),
                     ),
                   ],
