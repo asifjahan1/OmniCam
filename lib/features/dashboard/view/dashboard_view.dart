@@ -28,7 +28,7 @@ class DashboardView extends GetView<DashboardController> {
                         _buildHeroCard(),
                         const SizedBox(height: 20),
                         _buildRecentLives(),
-                        const Spacer(),
+                        const SizedBox(height: 20),
                         _buildFooter(),
                         const SizedBox(height: 16),
                       ]
@@ -296,45 +296,162 @@ class DashboardView extends GetView<DashboardController> {
   }
 
   Widget _buildRecentLives() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Recent Lives',
-          style: Get.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.3,
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Recent Lives',
+            style: Get.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.3,
+            ),
           ),
-        ),
-        const SizedBox(height: 16),
-        Obx(() {
-          if (controller.recentLives.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 32),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.videocam_off_rounded,
-                      size: 48,
-                      color: NexColors.textMuted.withValues(alpha: 0.3),
+          const SizedBox(height: 16),
+          Expanded(
+            child: Obx(() {
+              if (controller.recentLives.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 32),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.videocam_off_rounded,
+                          size: 48,
+                          color: NexColors.textMuted.withValues(alpha: 0.3),
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'No videos found',
+                          style: Get.textTheme.bodyMedium?.copyWith(
+                            color: NexColors.textMuted,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'No videos found',
-                      style: Get.textTheme.bodyMedium?.copyWith(
-                        color: NexColors.textMuted,
-                      ),
-                    ),
-                  ],
+                  ),
+                );
+              }
+
+              return ListView.builder(
+                padding: const EdgeInsets.only(bottom: 20),
+                physics: const BouncingScrollPhysics(),
+                itemCount: controller.recentLives.length,
+                itemBuilder: (context, index) {
+                  final item = controller.recentLives[index];
+                  return _buildRecentLiveCard(item);
+                },
+              );
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRecentLiveCard(dynamic item) {
+    // Safe property extraction assuming it might be a Map in the future
+    final title = item is Map && item.containsKey('title')
+        ? item['title']
+        : 'Recorded Stream';
+    final date = item is Map && item.containsKey('date')
+        ? item['date']
+        : 'Today, 10:30 AM';
+    final duration = item is Map && item.containsKey('duration')
+        ? item['duration']
+        : '45 mins';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: InteractiveCard(
+        onTap: () {
+          // Play video action
+        },
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: NexColors.card.withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.1),
+                  width: 1,
                 ),
               ),
-            );
-          }
-          // Placeholder for actual list items
-          return const SizedBox();
-        }),
-      ],
+              child: Row(
+                children: [
+                  Container(
+                    height: 50,
+                    width: 50,
+                    decoration: BoxDecoration(
+                      color: NexColors.accent.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.play_arrow_rounded,
+                      color: NexColors.accent,
+                      size: 28,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: Get.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.calendar_today_rounded,
+                              size: 12,
+                              color: NexColors.textMuted,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              date,
+                              style: Get.textTheme.labelSmall?.copyWith(
+                                color: NexColors.textMuted,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Icon(
+                              Icons.timer_rounded,
+                              size: 12,
+                              color: NexColors.textMuted,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              duration,
+                              style: Get.textTheme.labelSmall?.copyWith(
+                                color: NexColors.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.more_vert_rounded,
+                    color: NexColors.textMuted.withValues(alpha: 0.5),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
