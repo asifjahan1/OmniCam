@@ -1,12 +1,12 @@
-# NexCam - Real-Time RTSP Server & Live Camera App
+# OmniCam - Real-Time RTSP Server & Live Camera App
 
-NexCam is a powerful, real-time Flutter application that turns your Android device into a high-performance **RTSP Server**. With an incredibly premium, dynamic, and glassmorphism-inspired UI, NexCam allows you to broadcast your camera securely over your local network and watch past live streams directly within the app without saving visible video files to your gallery.
+OmniCam is a powerful, real-time Flutter application that turns your Android device into a high-performance **RTSP Server**. With an incredibly premium, dynamic, and glassmorphism-inspired UI, OmniCam allows you to broadcast your camera securely over your local network and watch past live streams directly within the app without saving visible video files to your gallery.
 
 ## 📱 Download for Android
 Scan the QR code below from your Android device to download and install the app directly!
 
 <div align="center">
-  <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://github.com/asifjahan1/OmniCam/releases/latest/download/app-release.apk" alt="Download NexCam APK" />
+  <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://github.com/asifjahan1/OmniCam/releases/latest/download/app-release.apk" alt="Download OmniCam APK" />
 </div>
 
 ## ✨ Key Features
@@ -40,7 +40,7 @@ Scan the QR code below from your Android device to download and install the app 
    ```
 2. Navigate to the project directory:
    ```bash
-   cd NexCam
+   cd OmniCam
    ```
 3. Get the Flutter dependencies:
    ```bash
@@ -58,7 +58,7 @@ Scan the QR code below from your Android device to download and install the app 
 4. Stop the stream and swipe up on the Dashboard to view your **Live History**. Tap any history card to play it back locally!
 
 ## 🔐 Privacy
-NexCam respects your privacy. Live streams are broadcast locally and are **not** uploaded to any cloud server. Recorded videos are stored entirely within the app's private sandbox and cannot be accessed by other apps or your photo gallery.
+OmniCam respects your privacy. Live streams are broadcast locally and are **not** uploaded to any cloud server. Recorded videos are stored entirely within the app's private sandbox and cannot be accessed by other apps or your photo gallery.
 
 ---
 *Designed & Developed with ❤️ for a premium streaming experience.*
