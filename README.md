@@ -6,7 +6,7 @@ OmniCam is a powerful, real-time Flutter application that turns your Android dev
 Scan the QR code below from your Android device to download and install the app directly!
 
 <div align="center">
-  <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://github.com/asifjahan1/OmniCam/releases/latest/download/app-release.apk" alt="Download OmniCam APK" />
+  <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://github.com/asifjahan1/OmniCam/releases/latest/download/OmniCam.apk" alt="Download OmniCam APK" />
 </div>
 
 ## ✨ Key Features

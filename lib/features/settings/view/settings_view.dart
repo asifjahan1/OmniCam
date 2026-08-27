@@ -585,7 +585,7 @@ class SettingsView extends GetView<SettingsController> {
                         ),
                         child: QrImageView(
                           data:
-                              'https://github.com/asifjahan1/OmniCam/releases/latest/download/app-release.apk',
+                              'https://github.com/asifjahan1/OmniCam/releases/latest/download/OmniCam.apk',
                           version: QrVersions.auto,
                           size: 200.0,
                           backgroundColor: Colors.white,
