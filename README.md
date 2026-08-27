@@ -2,6 +2,13 @@
 
 NexCam is a powerful, real-time Flutter application that turns your Android device into a high-performance **RTSP Server**. With an incredibly premium, dynamic, and glassmorphism-inspired UI, NexCam allows you to broadcast your camera securely over your local network and watch past live streams directly within the app without saving visible video files to your gallery.
 
+## 📱 Download for Android
+Scan the QR code below from your Android device to download and install the app directly!
+
+<div align="center">
+  <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://github.com/asifjahan1/OmniCam/releases/latest/download/app-release.apk" alt="Download NexCam APK" />
+</div>
+
 ## ✨ Key Features
 
 - **Local RTSP Broadcasting:** Stream your device's camera across your local network in real-time.
@@ -29,7 +36,7 @@ NexCam is a powerful, real-time Flutter application that turns your Android devi
 ### Installation
 1. Clone the repository:
    ```bash
-   git clone https://github.com/yourusername/NexCam.git
+   git clone https://github.com/asifjahan1/OmniCam.git
    ```
 2. Navigate to the project directory:
    ```bash
