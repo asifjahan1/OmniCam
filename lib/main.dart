@@ -38,7 +38,7 @@ class NexCamApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
-      title: 'NexCam',
+      title: 'OmniCam',
       debugShowCheckedModeBanner: false,
       theme: NexTheme.darkTheme,
       initialRoute: AppPages.initial,

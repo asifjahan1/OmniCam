@@ -37,7 +37,7 @@ class DashboardHeader extends GetView<DashboardController> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'NexCam',
+              'OmniCam',
               style: Get.textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.3,

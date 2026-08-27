@@ -1,5 +1,5 @@
 name: nexcam
-description: "NexCam — Production IP Camera Streaming App. Turns your device into an RTSP server."
+description: "OmniCam — Production IP Camera Streaming App. Turns your device into an RTSP server."
 publish_to: 'none'
 version: 1.0.0+1
 
