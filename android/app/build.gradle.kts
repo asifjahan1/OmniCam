@@ -26,6 +26,12 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+    
+    packaging {
+        jniLibs {
+            pickFirsts.add("lib/**/libc++_shared.so")
+        }
+    }
 }
 
 kotlin {
