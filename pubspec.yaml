@@ -31,6 +31,10 @@ dependencies:
   flutter_animate: ^4.5.2
   flutter_vlc_player: ^7.4.4
   qr_flutter: ^4.1.0
+  shelf: ^1.4.2
+  shelf_web_socket: ^3.0.0
+  web_socket_channel: ^3.0.3
+  ffmpeg_kit_flutter_new_min_gpl: ^2.6.2
 
 dev_dependencies:
   flutter_test:
@@ -42,3 +46,4 @@ flutter:
 
   assets:
     - assets/
+    - assets/web/

@@ -3,9 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:nexcam/app/routes/app_pages.dart';
 import 'package:nexcam/app/theme/app_theme.dart';
+
 import 'package:nexcam/services/native_bridge_service.dart';
 import 'package:nexcam/services/network_service.dart';
 import 'package:nexcam/services/storage_service.dart';
+import 'package:nexcam/services/web_stream_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,6 +30,7 @@ void main() async {
   await Get.putAsync(() => StorageService().init());
   await Get.putAsync(() => NetworkService().init());
   await Get.putAsync(() => NativeBridgeService().init());
+  Get.put(WebStreamService());
 
   runApp(const NexCamApp());
 }

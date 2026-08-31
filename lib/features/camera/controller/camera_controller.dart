@@ -11,6 +11,7 @@ import 'package:nexcam/app/core/utils.dart';
 import 'package:nexcam/services/native_bridge_service.dart';
 import 'package:nexcam/services/network_service.dart';
 import 'package:nexcam/services/storage_service.dart';
+import 'package:nexcam/services/web_stream_service.dart';
 import 'package:nexcam/features/dashboard/controller/dashboard_controller.dart';
 
 class CameraStreamController extends GetxController
@@ -18,6 +19,7 @@ class CameraStreamController extends GetxController
   final NativeBridgeService _bridge = Get.find<NativeBridgeService>();
   final StorageService _storage = Get.find<StorageService>();
   final NetworkService _network = Get.find<NetworkService>();
+  final WebStreamService _webStreamService = Get.find<WebStreamService>();
 
   // ─── Observables ──────────────────────────────────────────────────────
 
@@ -211,6 +213,11 @@ class CameraStreamController extends GetxController
         borderRadius: 14,
         duration: const Duration(seconds: 3),
       );
+
+      // Start Web Stream if enabled
+      if (_storage.webStreamEnabled) {
+        _webStreamService.startWebStream(_storage.port);
+      }
     } else {
       Get.snackbar(
         'Failed to Start',
@@ -252,6 +259,8 @@ class CameraStreamController extends GetxController
     recordPulseController.stop();
     recordPulseController.reset();
     WakelockPlus.disable();
+
+    _webStreamService.stopWebStream();
   }
 
   // ─── Camera Controls ──────────────────────────────────────────────────

@@ -43,7 +43,9 @@ class SettingsView extends GetView<SettingsController> {
                     const SizedBox(height: 28),
                     _buildSectionHeader('NETWORK', Icons.wifi_rounded),
                     const SizedBox(height: 12),
-                    _buildRtspUrlCard(),
+                    _buildWebStreamSetting(),
+                    const SizedBox(height: 12),
+                    _buildUrlCard(),
                     const SizedBox(height: 28),
                     _buildSectionHeader('SHARE', Icons.share_rounded),
                     const SizedBox(height: 12),
@@ -338,16 +340,51 @@ class SettingsView extends GetView<SettingsController> {
     );
   }
 
-  Widget _buildRtspUrlCard() {
-    return Obx(
-      () => _settingCard(
-        title: 'RTSP URL Preview',
+  Widget _buildWebStreamSetting() {
+    return _settingCard(
+      title: 'Web Browser Access',
+      subtitle:
+          'Stream video directly to Safari, Chrome, or Edge',
+      child: Obx(
+        () => Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              controller.webStreamEnabled.value ? 'Enabled' : 'Disabled',
+              style: TextStyle(
+                color: controller.webStreamEnabled.value
+                    ? NexColors.success
+                    : NexColors.textMuted,
+                fontWeight: FontWeight.w600,
+                fontSize: 15,
+              ),
+            ),
+            Switch.adaptive(
+              value: controller.webStreamEnabled.value,
+              onChanged: controller.toggleWebStream,
+              activeTrackColor: NexColors.accent,
+              activeThumbColor: NexColors.accent,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildUrlCard() {
+    return Obx(() {
+      final showWeb = controller.webStreamEnabled.value;
+      final url = showWeb ? controller.webStreamUrl : controller.rtspUrl;
+      final label = showWeb ? 'Web Browser URL' : 'RTSP URL Preview';
+      
+      return _settingCard(
+        title: label,
         child: GestureDetector(
           onTap: () {
-            AppUtils.copyToClipboard(controller.rtspUrl);
+            AppUtils.copyToClipboard(url);
             Get.snackbar(
               'Copied',
-              'RTSP URL copied to clipboard',
+              'URL copied to clipboard',
               snackPosition: SnackPosition.TOP,
               margin: const EdgeInsets.all(16),
               backgroundColor: NexColors.accent.withValues(alpha: 0.15),
@@ -369,7 +406,7 @@ class SettingsView extends GetView<SettingsController> {
               children: [
                 Expanded(
                   child: Text(
-                    controller.rtspUrl,
+                    url,
                     style: const TextStyle(
                       color: NexColors.accent,
                       fontFamily: 'SF Mono',
@@ -387,8 +424,8 @@ class SettingsView extends GetView<SettingsController> {
             ),
           ),
         ),
-      ),
-    );
+      );
+    });
   }
 
   Widget _buildAboutCard() {

@@ -49,6 +49,7 @@ class StorageService extends GetxService {
   bool get batterySaver => read<bool>(AppConstants.keyBatterySaver) ?? false;
   bool get isSetupComplete =>
       read<bool>(AppConstants.keySetupComplete) ?? false;
+  bool get webStreamEnabled => read<bool>('web_stream_enabled') ?? true;
 
   // ─── Convenience Setters ──────────────────────────────────────────────
 
@@ -61,6 +62,10 @@ class StorageService extends GetxService {
     await write(AppConstants.keyUsername, username);
     await writeSecure(AppConstants.keyPassword, password);
     await write(AppConstants.keySetupComplete, true);
+  }
+
+  Future<void> setWebStreamEnabled(bool value) async {
+    await write('web_stream_enabled', value);
   }
 
   Future<void> saveVideoConfig({

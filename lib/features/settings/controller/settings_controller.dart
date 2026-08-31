@@ -4,11 +4,13 @@ import 'package:nexcam/app/core/utils.dart';
 import 'package:nexcam/services/native_bridge_service.dart';
 import 'package:nexcam/services/network_service.dart';
 import 'package:nexcam/services/storage_service.dart';
+import 'package:nexcam/services/web_stream_service.dart';
 
 class SettingsController extends GetxController {
   final StorageService _storage = Get.find<StorageService>();
   final NetworkService _network = Get.find<NetworkService>();
   final NativeBridgeService _bridge = Get.find<NativeBridgeService>();
+  final WebStreamService _webStreamService = Get.find<WebStreamService>();
 
   // Observable settings
   final selectedResolution = '1080p'.obs;
@@ -16,6 +18,7 @@ class SettingsController extends GetxController {
   final selectedBitrate = 4000000.obs; // bits per second
   final selectedCodec = 'H.264'.obs;
   final batterySaver = false.obs;
+  final webStreamEnabled = true.obs;
   final ipAddress = '0.0.0.0'.obs;
   final serverPort = 8080.obs;
 
@@ -35,6 +38,7 @@ class SettingsController extends GetxController {
     selectedBitrate.value = _storage.bitrate;
     selectedCodec.value = _storage.codec;
     batterySaver.value = _storage.batterySaver;
+    webStreamEnabled.value = _storage.webStreamEnabled;
     ipAddress.value = _network.ipAddress.value;
     serverPort.value = _storage.port;
   }
@@ -74,7 +78,27 @@ class SettingsController extends GetxController {
     AppUtils.hapticLight();
   }
 
+  void toggleWebStream(bool value) {
+    webStreamEnabled.value = value;
+    _storage.setWebStreamEnabled(value);
+    AppUtils.hapticLight();
+  }
+
   String get bitrateDisplay => AppUtils.formatBitrate(selectedBitrate.value);
 
   String get rtspUrl => _network.getRtspUrl(serverPort.value);
+
+  String get webStreamUrl {
+    if (_webStreamService.isWebStreaming.value) {
+      return _webStreamService.webStreamUrl.value;
+    }
+    final ip =
+        _network.ipAddress.value == '0.0.0.0' ||
+            _network.ipAddress.value.isEmpty
+        ? '127.0.0.1'
+        : _network.ipAddress.value;
+    return 'http://$ip:${serverPort.value + 1}/';
+  }
+
+  bool get isWebStreaming => _webStreamService.isWebStreaming.value;
 }

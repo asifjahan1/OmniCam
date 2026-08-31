@@ -1,4 +1,9 @@
 PODS:
+  - ffmpeg_kit_flutter_new_min_gpl (8.1.2):
+    - ffmpeg_kit_flutter_new_min_gpl/min-gpl (= 8.1.2)
+    - Flutter
+  - ffmpeg_kit_flutter_new_min_gpl/min-gpl (8.1.2):
+    - Flutter
   - Flutter (1.0.0)
   - flutter_secure_storage (6.0.0):
     - Flutter
@@ -16,6 +21,7 @@ PODS:
     - Flutter
 
 DEPENDENCIES:
+  - ffmpeg_kit_flutter_new_min_gpl (from `.symlinks/plugins/ffmpeg_kit_flutter_new_min_gpl/ios`)
   - Flutter (from `Flutter`)
   - flutter_secure_storage (from `.symlinks/plugins/flutter_secure_storage/ios`)
   - flutter_vlc_player (from `.symlinks/plugins/flutter_vlc_player/ios`)
@@ -29,6 +35,8 @@ SPEC REPOS:
     - MobileVLCKit
 
 EXTERNAL SOURCES:
+  ffmpeg_kit_flutter_new_min_gpl:
+    :path: ".symlinks/plugins/ffmpeg_kit_flutter_new_min_gpl/ios"
   Flutter:
     :path: Flutter
   flutter_secure_storage:
@@ -45,6 +53,7 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/wakelock_plus/ios"
 
 SPEC CHECKSUMS:
+  ffmpeg_kit_flutter_new_min_gpl: 83ffb94ae0bc6cccfee104b70e3855901ee306c1
   Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
   flutter_secure_storage: d33dac7ae2ea08509be337e775f6b59f1ff45f12
   flutter_vlc_player: 1508e7989e41d11328e4fa4c9a1f188c7cf4cf7a
@@ -56,4 +65,4 @@ SPEC CHECKSUMS:
 
 PODFILE CHECKSUM: 0604fd1682d1a195ba76f02a23ea73297b480fd9
 
-COCOAPODS: 1.16.2
+COCOAPODS: 1.17.0
