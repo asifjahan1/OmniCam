@@ -155,17 +155,33 @@ class NativeBridgePlugin(
                 flutterSurface?.release()
                 flutterSurface = Surface(st)
 
-                // Initialize RtspServerCamera2 with an invisible OpenGlView to enable the GL pipeline
-                val glView = com.pedro.library.view.OpenGlView(activity)
-                val params = android.widget.FrameLayout.LayoutParams(1, 1)
-                activity.addContentView(glView, params)
-                glView.alpha = 0f
+                // Initialize off-screen GL pipeline (GlStreamInterface)
+                val glStream = com.pedro.library.view.GlStreamInterface(activity)
+                val rtsp = RtspServerCamera2(activity, this, port)
                 
-                val rtsp = RtspServerCamera2(glView, this, port)
+                try {
+                    val replaceMethod = com.pedro.library.base.Camera2Base::class.java.getDeclaredMethod(
+                        "replaceGlInterface", 
+                        com.pedro.library.view.GlInterface::class.java
+                    )
+                    replaceMethod.isAccessible = true
+                    replaceMethod.invoke(rtsp, glStream)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Reflection failed to set GlStreamInterface: ${e.message}")
+                }
+                
                 rtspServerCamera = rtsp
 
-                val prepared = rtsp.prepareVideo(width, height, fps, bitrate, 2, 0) &&
-                               rtsp.prepareAudio(128 * 1024, 44100, true)
+                val audioBitrate = 128 * 1024
+                val sampleRate   = 44100
+                val isStereo     = true
+
+                var prepared = rtsp.prepareVideo(width, height, fps, bitrate, 2, 0)
+                if (prepared) {
+                    val audioPrepared = rtsp.prepareAudio(audioBitrate, sampleRate, isStereo) || 
+                                        rtsp.prepareAudio(audioBitrate, sampleRate, false) // Fallback to mono
+                    prepared = audioPrepared
+                }
 
                 if (!prepared) {
                     Log.e(TAG, "prepareVideo/Audio failed")
@@ -187,10 +203,10 @@ class NativeBridgePlugin(
                 rtsp.startPreview(facing, width, height)
                 
                 try {
-                    // GL pipeline is now active, safe to add Flutter surface
-                    rtsp.glInterface.addMediaCodecSurface(flutterSurface!!)
+                    // GL pipeline is now active, safe to attach Flutter surface as preview
+                    glStream.attachPreview(flutterSurface!!)
                 } catch (e: Exception) {
-                    Log.e(TAG, "addMediaCodecSurface error: ${e.message}")
+                    Log.e(TAG, "attachPreview error: ${e.message}")
                 }
                 
                 // Start RTSP encode + serve
