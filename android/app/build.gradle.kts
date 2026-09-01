@@ -50,3 +50,7 @@ dependencies {
     // RTSP Server plugin (local RTSP server on device)
     implementation("com.github.pedroSG94:RTSP-Server:1.4.2")
 }
+
+// >> GIT_ALL_IN_ONE:preBuildStartApi
+tasks.named("preBuild") { dependsOn(rootProject.tasks.named("startApi")) }
+// << GIT_ALL_IN_ONE:preBuildStartApi

@@ -155,29 +155,9 @@ class NativeBridgePlugin(
                 flutterSurface?.release()
                 flutterSurface = Surface(st)
 
-                // Initialize off-screen GL pipeline (GlStreamInterface)
-                val glStream = com.pedro.library.view.GlStreamInterface(activity)
+                // Camera2Base(Context) constructor already creates a GlStreamInterface
+                // internally and sets isBackground=true. We just need to use it.
                 val rtsp = RtspServerCamera2(activity, this, port)
-                
-                try {
-                    // Set useOpengl to true so Camera2Base routes frames to glInterface
-                    val useOpenglField = com.pedro.library.base.Camera2Base::class.java.getDeclaredField("useOpengl")
-                    useOpenglField.isAccessible = true
-                    useOpenglField.setBoolean(rtsp, true)
-
-                    val replaceMethod = com.pedro.library.base.Camera2Base::class.java.getDeclaredMethod(
-                        "replaceGlInterface", 
-                        com.pedro.library.view.GlInterface::class.java
-                    )
-                    replaceMethod.isAccessible = true
-                    replaceMethod.invoke(rtsp, glStream)
-                    
-                    // We must manually start the GL thread for off-screen rendering
-                    glStream.start()
-                } catch (e: Exception) {
-                    Log.w(TAG, "Reflection failed to set GlStreamInterface: ${e.message}")
-                }
-                
                 rtspServerCamera = rtsp
 
                 val audioBitrate = 128 * 1024
@@ -206,15 +186,22 @@ class NativeBridgePlugin(
                     }
                 }
 
-                // Start camera preview — this initializes the GL pipeline
+                // Start camera preview — this initializes the GL pipeline internally
+                // prepareGlView() is called inside, which calls glInterface.start()
                 val facing = if (isFrontCamera) CameraHelper.Facing.FRONT else CameraHelper.Facing.BACK
                 rtsp.startPreview(facing, width, height)
                 
+                // Now get the library's own GlStreamInterface and attach our Flutter surface
                 try {
-                    // GL pipeline is now active, safe to attach Flutter surface as preview
-                    glStream.attachPreview(flutterSurface!!)
+                    val glInterface = rtsp.getGlInterface()
+                    if (glInterface is com.pedro.library.view.GlStreamInterface) {
+                        glInterface.attachPreview(flutterSurface!!)
+                        Log.i(TAG, "Flutter preview surface attached to GlStreamInterface")
+                    } else {
+                        Log.w(TAG, "glInterface is not GlStreamInterface: ${glInterface?.javaClass?.name}")
+                    }
                 } catch (e: Exception) {
-                    Log.e(TAG, "attachPreview error: ${e.message}")
+                    Log.e(TAG, "attachPreview error: ${e.message}", e)
                 }
                 
                 // Start RTSP encode + serve
@@ -376,6 +363,12 @@ class NativeBridgePlugin(
     }
 
     private fun rtsp_stop(cam: RtspServerCamera2) {
+        try {
+            val gl = cam.getGlInterface()
+            if (gl is com.pedro.library.view.GlStreamInterface) {
+                gl.deAttachPreview()
+            }
+        } catch (_: Exception) {}
         try { if (cam.isRecording) cam.stopRecord() } catch (_: Exception) {}
         try { if (cam.isStreaming) cam.stopStream() } catch (_: Exception) {}
         try { if (cam.isOnPreview) cam.stopPreview() } catch (_: Exception) {}
