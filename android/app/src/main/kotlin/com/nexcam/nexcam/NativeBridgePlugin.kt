@@ -160,12 +160,20 @@ class NativeBridgePlugin(
                 val rtsp = RtspServerCamera2(activity, this, port)
                 
                 try {
+                    // Set useOpengl to true so Camera2Base routes frames to glInterface
+                    val useOpenglField = com.pedro.library.base.Camera2Base::class.java.getDeclaredField("useOpengl")
+                    useOpenglField.isAccessible = true
+                    useOpenglField.setBoolean(rtsp, true)
+
                     val replaceMethod = com.pedro.library.base.Camera2Base::class.java.getDeclaredMethod(
                         "replaceGlInterface", 
                         com.pedro.library.view.GlInterface::class.java
                     )
                     replaceMethod.isAccessible = true
                     replaceMethod.invoke(rtsp, glStream)
+                    
+                    // We must manually start the GL thread for off-screen rendering
+                    glStream.start()
                 } catch (e: Exception) {
                     Log.w(TAG, "Reflection failed to set GlStreamInterface: ${e.message}")
                 }
