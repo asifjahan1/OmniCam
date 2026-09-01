@@ -155,21 +155,21 @@ class NativeBridgePlugin(
                 flutterSurface?.release()
                 flutterSurface = Surface(st)
 
-                // Create RtspServerCamera2
-                rtspServerCamera?.let { cam ->
-                    if (cam.isStreaming) cam.stopStream()
-                    if (cam.isOnPreview) cam.stopPreview()
-                }
-
-                val rtsp = RtspServerCamera2(activity, this, port)
+                // Initialize RtspServerCamera2 with an invisible OpenGlView to enable the GL pipeline
+                val glView = com.pedro.library.view.OpenGlView(activity)
+                val params = android.widget.FrameLayout.LayoutParams(1, 1)
+                activity.addContentView(glView, params)
+                glView.alpha = 0f
+                
+                val rtsp = RtspServerCamera2(glView, this, port)
                 rtspServerCamera = rtsp
 
                 val prepared = rtsp.prepareVideo(width, height, fps, bitrate, 2, 0) &&
                                rtsp.prepareAudio(128 * 1024, 44100, true)
 
                 if (!prepared) {
-                    Log.e(TAG, "Encoder prepare failed")
-                    result.success(false)
+                    Log.e(TAG, "prepareVideo/Audio failed")
+                    result.error("PREPARE_FAILED", "Failed to prepare RTSP server streams", null)
                     return@runOnUiThread
                 }
 
@@ -185,14 +185,14 @@ class NativeBridgePlugin(
                 // Start camera preview — this initializes the GL pipeline
                 val facing = if (isFrontCamera) CameraHelper.Facing.FRONT else CameraHelper.Facing.BACK
                 rtsp.startPreview(facing, width, height)
-
-                // GL pipeline is now active, safe to add Flutter surface
+                
                 try {
+                    // GL pipeline is now active, safe to add Flutter surface
                     rtsp.glInterface.addMediaCodecSurface(flutterSurface!!)
                 } catch (e: Exception) {
                     Log.e(TAG, "addMediaCodecSurface error: ${e.message}")
                 }
-
+                
                 // Start RTSP encode + serve
                 val dir = activity.getExternalFilesDir(null)
                 if (dir != null && !dir.exists()) dir.mkdirs()
